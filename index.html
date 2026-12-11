@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>LJK AI Scanner Presisi • SMPN 4 Tuban</title>
+  <title>LJK AI Scanner 5-Kolom • SMPN 4 Tuban</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans select-none">
@@ -48,22 +48,33 @@
       <input id="chkAutoSave" type="checkbox" class="accent-emerald-500 w-4 h-4">
     </div>
 
-    <!-- Area Kamera / Preview Foto (Rasio 16:9 khusus blok JAWABAN) -->
-    <div class="relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
+    <!-- Area Kamera dengan Panduan 5 Kolom -->
+    <div id="cameraFrame" class="relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
       <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-      <img id="previewImg" class="hidden w-full h-full object-contain bg-slate-950" alt="Preview LJK">
 
-      <!-- Panduan visual khusus blok JAWABAN -->
-      <div id="guideBox" class="pointer-events-none absolute inset-2.5 border-2 border-dashed border-emerald-400/70 rounded-xl flex items-end justify-center pb-1.5">
-        <span class="text-[10px] font-semibold bg-black/80 text-emerald-300 px-3 py-0.5 rounded-full">
-          Zoom penuh ke kotak JAWABAN (1–50) saja
-        </span>
+      <!-- Grid Panduan 5 Kolom -->
+      <div id="guideBox" class="pointer-events-none absolute inset-2 grid grid-cols-5 gap-1">
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/70 text-emerald-300 px-1 rounded">1–10</span>
+        </div>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/70 text-emerald-300 px-1 rounded">11–20</span>
+        </div>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/70 text-emerald-300 px-1 rounded">21–30</span>
+        </div>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/70 text-emerald-300 px-1 rounded">31–40</span>
+        </div>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/70 text-emerald-300 px-1 rounded">41–50</span>
+        </div>
       </div>
 
       <!-- Loading AI Overlay -->
       <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center p-4 text-center space-y-2 z-20">
         <div class="w-8 h-8 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-xs font-bold text-emerald-300">AI sedang membaca bulatan jawaban...</p>
+        <p class="text-xs font-bold text-emerald-300">Memeriksa 5 kolom jawaban dengan AI...</p>
       </div>
 
       <!-- Izin Kamera Overlay -->
@@ -74,6 +85,12 @@
           Nyalakan Kamera
         </button>
       </div>
+    </div>
+
+    <!-- Preview 5 Potongan Kolom yang Dikirim ke AI -->
+    <div id="slicesPreviewBox" class="hidden bg-slate-800/80 border border-slate-700 rounded-xl p-2 space-y-1.5">
+      <p class="text-[10px] text-slate-400 text-center">Potongan 5 kolom yang dibaca AI (pastikan tiap kolom utuh):</p>
+      <div id="slicesGrid" class="grid grid-cols-5 gap-1"></div>
     </div>
 
     <!-- Tombol Aksi Utama -->
@@ -101,11 +118,11 @@
         </div>
       </div>
 
-      <p class="text-[10px] text-slate-400">
-        Ketuk kotak nomor di bawah jika ingin mengoreksi manual sebelum disimpan:
+      <p id="aiNoteBanner" class="text-[10px] bg-slate-900/90 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700">
+        Ketuk kotak nomor untuk koreksi manual, atau tahan untuk melihat catatan AI.
       </p>
 
-      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-52 overflow-y-auto pt-1 border-t border-slate-700"></div>
+      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-56 overflow-y-auto pt-1 border-t border-slate-700"></div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="resetScanner()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-xs font-semibold">
@@ -178,6 +195,7 @@
   </section>
 
   <canvas id="workCanvas" class="hidden"></canvas>
+  <canvas id="sliceCanvas" class="hidden"></canvas>
 
   <script>
     const STORAGE_KEY = 'ljk_gas_api_url';
@@ -187,6 +205,15 @@
     let activeStream = null;
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
     const CYCLE_JWB = ['A', 'B', 'C', 'D', 'E', '-', 'GANDA'];
+
+    // Rentang potongan horizontal tiap kolom (dengan overlap 4% agar nomor dan bulatan tidak terpotong)
+    const COL_RANGES = [
+      [0.00, 0.24],
+      [0.19, 0.43],
+      [0.38, 0.62],
+      [0.57, 0.81],
+      [0.76, 1.00]
+    ];
 
     window.onload = () => {
       startCamera();
@@ -274,7 +301,79 @@
       }
     }
 
-    // Potong tepat sesuai rasio bingkai 16:9 kamera dan naikkan kontras
+    // Peregangan kontras adaptif agar arsiran pensil 2B pekat & bekas hapusan tersaring putih
+    function enhancePencilContrast(canvas) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const imgData = ctx.getImageData(0, 0, w, h);
+      const d = imgData.data;
+      const hist = new Uint32Array(256);
+      const lum = new Uint8Array(w * h);
+
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const y = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+        lum[p] = y;
+        hist[y]++;
+      }
+
+      const total = w * h;
+      let acc = 0, low = 30, high = 210;
+      for (let v = 0; v < 256; v++) {
+        acc += hist[v];
+        if (acc <= total * 0.03) low = v;
+        if (acc <= total * 0.82) high = v;
+      }
+      if (high - low < 40) { low = 40; high = 200; }
+
+      const lut = new Uint8Array(256);
+      for (let v = 0; v < 256; v++) {
+        const norm = Math.max(0, Math.min(1, (v - low) / (high - low)));
+        lut[v] = Math.round(Math.pow(norm, 1.25) * 255);
+      }
+
+      for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+        const out = lut[lum[p]];
+        d[i] = d[i + 1] = d[i + 2] = out;
+      }
+      ctx.putImageData(imgData, 0, 0);
+    }
+
+    function sliceColumnsAndScan(workCanvas) {
+      enhancePencilContrast(workCanvas);
+
+      const numCols = Math.ceil((Number(appConfig.jumlahSoal) || 50) / 10);
+      const sCanvas = document.getElementById('sliceCanvas');
+      const sCtx = sCanvas.getContext('2d');
+      const columnsBase64 = [];
+      const previewUrls = [];
+
+      for (let c = 0; c < Math.min(5, numCols); c++) {
+        const [u0, u1] = COL_RANGES[c];
+        const sx = Math.floor(workCanvas.width * u0);
+        const sw = Math.floor(workCanvas.width * (u1 - u0));
+        const sh = workCanvas.height;
+
+        sCanvas.width = sw;
+        sCanvas.height = sh;
+        sCtx.drawImage(workCanvas, sx, 0, sw, sh, 0, 0, sw, sh);
+
+        const dataUrl = sCanvas.toDataURL('image/jpeg', 0.90);
+        previewUrls.push(dataUrl);
+        columnsBase64.push(dataUrl.split(',')[1]);
+      }
+
+      const slicesGrid = document.getElementById('slicesGrid');
+      slicesGrid.innerHTML = previewUrls.map((url, idx) => `
+        <div class="bg-black rounded overflow-hidden border border-slate-600">
+          <img src="${url}" class="w-full h-24 object-contain" alt="Kolom ${idx + 1}">
+        </div>
+      `).join('');
+      document.getElementById('slicesPreviewBox').classList.remove('hidden');
+
+      sendColumnsToAI(columnsBase64);
+    }
+
     function captureAndScanAI() {
       const video = document.getElementById('video');
       if (!video.videoWidth) {
@@ -299,16 +398,11 @@
       const scale = Math.min(1, maxW / sw);
       canvas.width = Math.round(sw * scale);
       canvas.height = Math.round(sh * scale);
+      canvas.getContext('2d').drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
-      const ctx = canvas.getContext('2d');
-      ctx.filter = 'grayscale(100%) contrast(130%) brightness(104%)';
-      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-      ctx.filter = 'none';
-
-      processImageWithAI(canvas.toDataURL('image/jpeg', 0.92));
+      sliceColumnsAndScan(canvas);
     }
 
-    // Jika unggah foto LJK 1 halaman penuh (portrait), otomatis fokus ke 36% area bawah (JAWABAN)
     function handleFileUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
@@ -316,7 +410,7 @@
       img.onload = () => {
         const isFullPagePortrait = img.height > img.width * 1.15;
         const sx = 0;
-        const sy = isFullPagePortrait ? Math.floor(img.height * 0.64) : 0;
+        const sy = isFullPagePortrait ? Math.floor(img.height * 0.69) : 0;
         const sw = img.width;
         const sh = img.height - sy;
 
@@ -325,40 +419,28 @@
         const scale = Math.min(1, maxW / sw);
         canvas.width = Math.round(sw * scale);
         canvas.height = Math.round(sh * scale);
+        canvas.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
 
-        const ctx = canvas.getContext('2d');
-        ctx.filter = 'grayscale(100%) contrast(130%) brightness(104%)';
-        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
-        ctx.filter = 'none';
-
-        processImageWithAI(canvas.toDataURL('image/jpeg', 0.92));
+        sliceColumnsAndScan(canvas);
       };
       img.src = URL.createObjectURL(file);
       e.target.value = '';
     }
 
-    async function processImageWithAI(dataUrl) {
-      const preview = document.getElementById('previewImg');
-      preview.src = dataUrl;
-      preview.classList.remove('hidden');
-      document.getElementById('video').classList.add('hidden');
-      document.getElementById('guideBox').classList.add('hidden');
+    async function sendColumnsToAI(columnsBase64) {
       document.getElementById('loadingOverlay').classList.remove('hidden');
       document.getElementById('resultCard').classList.add('hidden');
-
-      const base64Data = dataUrl.split(',')[1];
 
       try {
         const res = await postToGas({
           action: 'scanAI',
-          imageBase64: base64Data
+          columnsBase64
         });
 
         document.getElementById('loadingOverlay').classList.add('hidden');
 
         if (!res || res.status !== 'ok') {
           alert('Gagal membaca LJK: ' + (res?.message || 'Periksa koneksi atau API Key Gemini'));
-          resetScanner();
           return;
         }
 
@@ -371,7 +453,6 @@
       } catch (err) {
         document.getElementById('loadingOverlay').classList.add('hidden');
         alert('Terjadi kesalahan jaringan saat menghubungi GAS.');
-        resetScanner();
       }
     }
 
@@ -380,6 +461,7 @@
       const item = currentHasil.detail[idx];
       const nextPos = (CYCLE_JWB.indexOf(item.jwb) + 1) % CYCLE_JWB.length;
       item.jwb = CYCLE_JWB[nextPos];
+      item.note = 'Dikoreksi manual';
 
       let benar = 0, salah = 0, kosong = 0;
       currentHasil.detail.forEach(d => {
@@ -393,6 +475,7 @@
       currentHasil.kosong = kosong;
       currentHasil.nilai = Math.round((benar / currentHasil.jumlahSoal) * 100);
       renderHasilCard();
+      document.getElementById('aiNoteBanner').textContent = `No. ${item.no} diubah menjadi ${item.jwb}`;
     }
 
     function renderHasilCard() {
@@ -407,8 +490,13 @@
 
       document.getElementById('resDetailGrid').innerHTML = h.detail.map((d, idx) => {
         const ok = d.jwb === d.knc;
-        const cls = ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
-        return `<button type="button" onclick="koreksiManualSoal(${idx})" class="border ${cls} rounded px-1 py-1 text-center active:scale-95">${d.no}.<b>${d.jwb}</b>/${d.knc}</button>`;
+        const warn = d.jwb === '-' || d.jwb === 'GANDA';
+        const cls = ok
+          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+          : warn
+            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+            : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        return `<button type="button" onclick="koreksiManualSoal(${idx})" title="${d.note}" class="border ${cls} rounded px-1 py-1 text-center active:scale-95">${d.no}.<b>${d.jwb}</b>/${d.knc}</button>`;
       }).join('');
 
       document.getElementById('resultCard').classList.remove('hidden');
@@ -419,10 +507,8 @@
 
     function resetScanner() {
       currentHasil = null;
-      document.getElementById('previewImg').classList.add('hidden');
       document.getElementById('resultCard').classList.add('hidden');
-      document.getElementById('video').classList.remove('hidden');
-      document.getElementById('guideBox').classList.remove('hidden');
+      document.getElementById('slicesPreviewBox').classList.add('hidden');
     }
 
     async function saveCurrentResult() {
