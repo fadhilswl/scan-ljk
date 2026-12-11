@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>LJK AI Scanner • SMPN 4 Tuban</title>
+  <title>LJK AI Scanner Presisi • SMPN 4 Tuban</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans select-none">
@@ -48,23 +48,22 @@
       <input id="chkAutoSave" type="checkbox" class="accent-emerald-500 w-4 h-4">
     </div>
 
-    <!-- Area Kamera / Preview Foto -->
-    <div class="relative w-full aspect-[4/3] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
+    <!-- Area Kamera / Preview Foto (Rasio 16:9 khusus blok JAWABAN) -->
+    <div class="relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
       <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
       <img id="previewImg" class="hidden w-full h-full object-contain bg-slate-950" alt="Preview LJK">
 
-      <!-- Panduan visual ringan -->
-      <div id="guideBox" class="pointer-events-none absolute inset-4 border-2 border-dashed border-emerald-400/50 rounded-xl flex items-end justify-center pb-2">
-        <span class="text-[11px] bg-black/70 text-emerald-300 px-3 py-0.5 rounded-full">
-          Fokuskan ke bagian JAWABAN (1–50)
+      <!-- Panduan visual khusus blok JAWABAN -->
+      <div id="guideBox" class="pointer-events-none absolute inset-2.5 border-2 border-dashed border-emerald-400/70 rounded-xl flex items-end justify-center pb-1.5">
+        <span class="text-[10px] font-semibold bg-black/80 text-emerald-300 px-3 py-0.5 rounded-full">
+          Zoom penuh ke kotak JAWABAN (1–50) saja
         </span>
       </div>
 
       <!-- Loading AI Overlay -->
       <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center p-4 text-center space-y-2 z-20">
         <div class="w-8 h-8 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
-        <p class="text-xs font-bold text-emerald-300">AI sedang membaca jawaban LJK...</p>
-        <p class="text-[11px] text-slate-400">Memproses sekitar 2–3 detik</p>
+        <p class="text-xs font-bold text-emerald-300">AI sedang membaca bulatan jawaban...</p>
       </div>
 
       <!-- Izin Kamera Overlay -->
@@ -78,7 +77,7 @@
     </div>
 
     <!-- Tombol Aksi Utama -->
-    <div id="captureControls" class="grid grid-cols-2 gap-2">
+    <div class="grid grid-cols-2 gap-2">
       <button onclick="captureAndScanAI()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl text-xs shadow-lg">
         Jepret & Scan AI
       </button>
@@ -102,7 +101,11 @@
         </div>
       </div>
 
-      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-48 overflow-y-auto pt-2 border-t border-slate-700"></div>
+      <p class="text-[10px] text-slate-400">
+        Ketuk kotak nomor di bawah jika ingin mengoreksi manual sebelum disimpan:
+      </p>
+
+      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-52 overflow-y-auto pt-1 border-t border-slate-700"></div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="resetScanner()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-xs font-semibold">
@@ -180,9 +183,10 @@
     const STORAGE_KEY = 'ljk_gas_api_url';
     let gasApiUrl = localStorage.getItem(STORAGE_KEY) || '';
     let appConfig = { mapel: 'Coding', jumlahSoal: 50, kunci: Array(50).fill('A') };
-    let lastScanResult = null;
+    let currentHasil = null;
     let activeStream = null;
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
+    const CYCLE_JWB = ['A', 'B', 'C', 'D', 'E', '-', 'GANDA'];
 
     window.onload = () => {
       startCamera();
@@ -257,7 +261,7 @@
       try {
         if (activeStream) activeStream.getTracks().forEach(t => t.stop());
         activeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
         });
         const video = document.getElementById('video');
@@ -270,37 +274,64 @@
       }
     }
 
+    // Potong tepat sesuai rasio bingkai 16:9 kamera dan naikkan kontras
     function captureAndScanAI() {
       const video = document.getElementById('video');
       if (!video.videoWidth) {
         startCamera();
         return;
       }
-      const canvas = document.getElementById('workCanvas');
-      const maxDim = 1280;
-      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
-      canvas.width = Math.round(video.videoWidth * scale);
-      canvas.height = Math.round(video.videoHeight * scale);
-      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      const vw = video.videoWidth;
+      const vh = video.videoHeight;
+      const targetAspect = 16 / 9;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
 
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-      processImageWithAI(dataUrl);
+      if (vw / vh > targetAspect) {
+        sw = Math.round(vh * targetAspect);
+        sx = Math.floor((vw - sw) / 2);
+      } else {
+        sh = Math.round(vw / targetAspect);
+        sy = Math.floor((vh - sh) / 2);
+      }
+
+      const canvas = document.getElementById('workCanvas');
+      const maxW = 1600;
+      const scale = Math.min(1, maxW / sw);
+      canvas.width = Math.round(sw * scale);
+      canvas.height = Math.round(sh * scale);
+
+      const ctx = canvas.getContext('2d');
+      ctx.filter = 'grayscale(100%) contrast(130%) brightness(104%)';
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      ctx.filter = 'none';
+
+      processImageWithAI(canvas.toDataURL('image/jpeg', 0.92));
     }
 
+    // Jika unggah foto LJK 1 halaman penuh (portrait), otomatis fokus ke 36% area bawah (JAWABAN)
     function handleFileUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
       const img = new Image();
       img.onload = () => {
-        const canvas = document.getElementById('workCanvas');
-        const maxDim = 1280;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        const isFullPagePortrait = img.height > img.width * 1.15;
+        const sx = 0;
+        const sy = isFullPagePortrait ? Math.floor(img.height * 0.64) : 0;
+        const sw = img.width;
+        const sh = img.height - sy;
 
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-        processImageWithAI(dataUrl);
+        const canvas = document.getElementById('workCanvas');
+        const maxW = 1600;
+        const scale = Math.min(1, maxW / sw);
+        canvas.width = Math.round(sw * scale);
+        canvas.height = Math.round(sh * scale);
+
+        const ctx = canvas.getContext('2d');
+        ctx.filter = 'grayscale(100%) contrast(130%) brightness(104%)';
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+        ctx.filter = 'none';
+
+        processImageWithAI(canvas.toDataURL('image/jpeg', 0.92));
       };
       img.src = URL.createObjectURL(file);
       e.target.value = '';
@@ -331,36 +362,8 @@
           return;
         }
 
-        const h = res.hasil;
-        lastScanResult = {
-          action: 'simpanHasil',
-          mapel: h.mapel,
-          jumlahSoal: h.jumlahSoal,
-          benar: h.benar,
-          salah: h.salah,
-          kosong: h.kosong,
-          nilai: h.nilai,
-          detailText: h.detail.map(d => `${d.no}:${d.jwb}(${d.knc})`).join(', ')
-        };
-
-        document.getElementById('resMapelInfo').textContent = `${h.mapel} (${h.jumlahSoal} Soal)`;
-        document.getElementById('resNilai').textContent = h.nilai;
-        document.getElementById('resBenar').textContent = h.benar;
-        document.getElementById('resSalah').textContent = h.salah;
-        document.getElementById('resKosong').textContent = h.kosong;
-        document.getElementById('badgeNilai').textContent = `Nilai: ${h.nilai}`;
-        document.getElementById('badgeNilai').classList.remove('hidden');
-
-        document.getElementById('resDetailGrid').innerHTML = h.detail.map(d => {
-          const ok = d.jwb === d.knc;
-          const cls = ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
-          return `<div class="border ${cls} rounded px-1 py-0.5 text-center">${d.no}.<b>${d.jwb}</b>/${d.knc}</div>`;
-        }).join('');
-
-        document.getElementById('resultCard').classList.remove('hidden');
-        const btnSimpan = document.getElementById('btnSimpan');
-        btnSimpan.disabled = false;
-        btnSimpan.textContent = 'Simpan ke Sheets';
+        currentHasil = res.hasil;
+        renderHasilCard();
 
         if (document.getElementById('chkAutoSave').checked) {
           saveCurrentResult();
@@ -372,7 +375,50 @@
       }
     }
 
+    function koreksiManualSoal(idx) {
+      if (!currentHasil) return;
+      const item = currentHasil.detail[idx];
+      const nextPos = (CYCLE_JWB.indexOf(item.jwb) + 1) % CYCLE_JWB.length;
+      item.jwb = CYCLE_JWB[nextPos];
+
+      let benar = 0, salah = 0, kosong = 0;
+      currentHasil.detail.forEach(d => {
+        if (d.jwb === d.knc) benar++;
+        else if (d.jwb === '-' || d.jwb === 'GANDA') kosong++;
+        else salah++;
+      });
+
+      currentHasil.benar = benar;
+      currentHasil.salah = salah;
+      currentHasil.kosong = kosong;
+      currentHasil.nilai = Math.round((benar / currentHasil.jumlahSoal) * 100);
+      renderHasilCard();
+    }
+
+    function renderHasilCard() {
+      const h = currentHasil;
+      document.getElementById('resMapelInfo').textContent = `${h.mapel} (${h.jumlahSoal} Soal)`;
+      document.getElementById('resNilai').textContent = h.nilai;
+      document.getElementById('resBenar').textContent = h.benar;
+      document.getElementById('resSalah').textContent = h.salah;
+      document.getElementById('resKosong').textContent = h.kosong;
+      document.getElementById('badgeNilai').textContent = `Nilai: ${h.nilai}`;
+      document.getElementById('badgeNilai').classList.remove('hidden');
+
+      document.getElementById('resDetailGrid').innerHTML = h.detail.map((d, idx) => {
+        const ok = d.jwb === d.knc;
+        const cls = ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+        return `<button type="button" onclick="koreksiManualSoal(${idx})" class="border ${cls} rounded px-1 py-1 text-center active:scale-95">${d.no}.<b>${d.jwb}</b>/${d.knc}</button>`;
+      }).join('');
+
+      document.getElementById('resultCard').classList.remove('hidden');
+      const btnSimpan = document.getElementById('btnSimpan');
+      btnSimpan.disabled = false;
+      btnSimpan.textContent = 'Simpan ke Sheets';
+    }
+
     function resetScanner() {
+      currentHasil = null;
       document.getElementById('previewImg').classList.add('hidden');
       document.getElementById('resultCard').classList.add('hidden');
       document.getElementById('video').classList.remove('hidden');
@@ -380,13 +426,24 @@
     }
 
     async function saveCurrentResult() {
-      if (!lastScanResult) return;
+      if (!currentHasil) return;
       const btn = document.getElementById('btnSimpan');
       btn.disabled = true;
       btn.textContent = 'Menyimpan...';
 
+      const payload = {
+        action: 'simpanHasil',
+        mapel: currentHasil.mapel,
+        jumlahSoal: currentHasil.jumlahSoal,
+        benar: currentHasil.benar,
+        salah: currentHasil.salah,
+        kosong: currentHasil.kosong,
+        nilai: currentHasil.nilai,
+        detailText: currentHasil.detail.map(d => `${d.no}:${d.jwb}(${d.knc})`).join(', ')
+      };
+
       try {
-        const res = await postToGas(lastScanResult);
+        const res = await postToGas(payload);
         if (res && res.status === 'ok') {
           btn.textContent = 'Tersimpan ✓';
           renderRiwayat(res.riwayat);
