@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>LJK Auto-Scanner ASAS • SMPN 4 Tuban</title>
+  <title>LJK Scanner Jawaban • SMPN 4 Tuban</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans select-none">
@@ -11,8 +11,8 @@
   <!-- Header -->
   <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
     <div>
-      <h1 class="font-bold text-sm text-emerald-400">LJK Auto-Scanner • SMPN 4 Tuban</h1>
-      <p id="headerInfo" class="text-xs text-slate-400">Belum terhubung ke GAS</p>
+      <h1 class="font-bold text-sm text-emerald-400">LJK Scanner Jawaban</h1>
+      <p id="headerInfo" class="text-xs text-slate-400">Coding • 50 Soal (A–E)</p>
     </div>
     <div class="flex items-center gap-2">
       <span id="badgeNilai" class="hidden bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full text-sm font-bold">
@@ -37,12 +37,13 @@
 
   <!-- Navigasi Tab -->
   <nav class="grid grid-cols-2 bg-slate-800/80 border-b border-slate-700 text-xs font-semibold">
-    <button onclick="switchTab('scan')" id="tab-scan" class="py-3 border-b-2 border-emerald-400 text-emerald-400">1. Auto-Scan LJK</button>
-    <button onclick="switchTab('kunci')" id="tab-kunci" class="py-3 border-b-2 border-transparent text-slate-400">2. Kunci Jawaban (A–E)</button>
+    <button onclick="switchTab('scan')" id="tab-scan" class="py-3 border-b-2 border-emerald-400 text-emerald-400">1. Scan Jawaban</button>
+    <button onclick="switchTab('kunci')" id="tab-kunci" class="py-3 border-b-2 border-transparent text-slate-400">2. Kunci Jawaban</button>
   </nav>
 
-  <!-- TAB 1: SCAN & KOREKSI -->
+  <!-- TAB 1: SCAN JAWABAN -->
   <main id="panel-scan" class="p-4 max-w-md mx-auto space-y-3">
+    <!-- Kontrol Mode -->
     <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
       <label class="flex items-center gap-1.5 cursor-pointer">
         <input id="chkAutoScan" type="checkbox" checked onchange="toggleAutoScan()" class="accent-emerald-500 w-3.5 h-3.5">
@@ -53,14 +54,9 @@
         <span class="font-semibold text-sky-300">Auto-Simpan</span>
       </label>
       <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="chkCalibGrid" type="checkbox" onchange="redrawIfLoaded()" class="accent-amber-400 w-3.5 h-3.5">
+        <input id="chkCalibGrid" type="checkbox" checked onchange="redrawIfLoaded()" class="accent-amber-400 w-3.5 h-3.5">
         <span class="font-semibold text-amber-300">Titik Kalibrasi</span>
       </label>
-    </div>
-
-    <div class="grid grid-cols-3 gap-2">
-      <input id="inputNama" type="text" placeholder="Nama (Auto-Scan)" class="col-span-2 bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-emerald-400">
-      <input id="inputNoPeserta" type="text" placeholder="No. Peserta" class="bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-emerald-400">
     </div>
 
     <!-- Area Kamera Live -->
@@ -70,7 +66,7 @@
       <canvas id="resultCanvas" class="hidden w-full h-full object-contain bg-slate-950 touch-none"></canvas>
 
       <div id="camStartOverlay" class="hidden absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-5 text-center space-y-3 z-10">
-        <p id="camDiagTitle" class="text-sm font-bold text-amber-300">Izinkan Akses Kamera</p>
+        <p class="text-sm font-bold text-amber-300">Izinkan Akses Kamera</p>
         <p id="camDiagDetail" class="text-xs text-slate-300">Ketuk tombol di bawah untuk menyalakan kamera belakang.</p>
         <button type="button" onclick="startCamera()" class="bg-emerald-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
           Nyalakan Kamera Live
@@ -79,7 +75,7 @@
 
       <div id="liveStatusBanner" class="pointer-events-none absolute bottom-3 inset-x-3 flex justify-center">
         <span id="liveStatusText" class="text-[11px] font-semibold bg-black/80 text-amber-300 border border-amber-500/40 py-1 px-3 rounded-full">
-          Menyalakan kamera belakang...
+          Paskan 4 marker hitam sudut LJK ke bingkai
         </span>
       </div>
     </div>
@@ -88,6 +84,7 @@
       Geser 4 titik biru di sudut foto jika posisi marker kurang pas.
     </p>
 
+    <!-- Tombol Jepret & Galeri -->
     <div class="grid grid-cols-2 gap-2">
       <button onclick="captureLive()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
         Jepret Manual
@@ -102,7 +99,7 @@
     <div id="resultCard" class="hidden bg-slate-800 border border-slate-700 rounded-2xl p-4 space-y-3">
       <div class="flex items-center justify-between">
         <div>
-          <p class="text-[11px] text-slate-400">Skor Akhir (<span id="resMapelInfo">Matematika</span>)</p>
+          <p class="text-[11px] text-slate-400">Skor Akhir (<span id="resMapelInfo">Coding</span>)</p>
           <p id="resNilai" class="text-3xl font-extrabold text-emerald-400">0</p>
         </div>
         <div class="text-right text-xs space-y-0.5">
@@ -112,7 +109,7 @@
         </div>
       </div>
 
-      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-40 overflow-y-auto pt-2 border-t border-slate-700"></div>
+      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-44 overflow-y-auto pt-2 border-t border-slate-700"></div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="resetScanner()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-xs font-semibold">
@@ -140,9 +137,9 @@
         <div class="col-span-2">
           <label class="text-slate-400">Mata Pelajaran</label>
           <select id="cfgMapel" class="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-2">
+            <option selected>Coding</option>
             <option>Matematika</option>
             <option>IPA</option>
-            <option>Coding</option>
             <option>Bahasa Indonesia</option>
             <option>Bahasa Inggris</option>
             <option>Pend. Agama</option>
@@ -161,9 +158,9 @@
             <option value="25">25 Soal</option>
             <option value="30">30 Soal</option>
             <option value="35">35 Soal</option>
-            <option value="40" selected>40 Soal</option>
+            <option value="40">40 Soal</option>
             <option value="45">45 Soal</option>
-            <option value="50">50 Soal</option>
+            <option value="50" selected>50 Soal</option>
           </select>
         </div>
       </div>
@@ -171,7 +168,7 @@
       <div>
         <label class="text-slate-400">Input Cepat (Tempel deretan huruf A–E tanpa spasi)</label>
         <div class="flex gap-2 mt-1">
-          <input id="quickKeyInput" type="text" placeholder="Contoh: ABCDEDCBA..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 uppercase">
+          <input id="quickKeyInput" type="text" placeholder="Contoh: AABBBBBBCA..." class="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 uppercase">
           <button type="button" onclick="applyQuickKey()" class="bg-slate-700 hover:bg-slate-600 px-3 rounded-lg font-semibold">Terapkan</button>
         </div>
       </div>
@@ -190,7 +187,7 @@
   <script>
     const STORAGE_KEY = 'ljk_gas_api_url';
     let gasApiUrl = localStorage.getItem(STORAGE_KEY) || '';
-    let appConfig = { mapel: 'Matematika', paket: 'A', jumlahSoal: 40, kunci: Array(40).fill('A') };
+    let appConfig = { mapel: 'Coding', jumlahSoal: 50, kunci: Array(50).fill('A') };
     let lastScanResult = null;
     let currentImageState = null;
     let draggingCornerIdx = -1;
@@ -204,7 +201,14 @@
     let activeStream = null;
 
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
-    const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+    // Konstanta Geometri Terkalibrasi pada LJK ASAS UPT SMPN 4 Tuban
+    const U_START = 0.04655;      // Pusat opsi A pada kolom 1 (1–10)
+    const U_COL_PITCH = 0.19967;  // Jarak antar-kolom soal (1..10 -> 11..20 -> ...)
+    const U_OPT_PITCH = 0.02275;  // Jarak antar-opsi A -> B -> C -> D -> E
+    const V_TOP_START = 0.7596;   // Baris soal ke-1 pada tiap kolom (1, 11, 21, 31, 41)
+    const V_BOT_START = 0.8815;   // Baris soal ke-6 pada tiap kolom (6, 16, 26, 36, 46)
+    const V_ROW_PITCH = 0.02149;  // Jarak vertikal antar-baris soal
 
     window.onload = () => {
       startCamera();
@@ -534,12 +538,12 @@
         return bestBlob;
       }
 
-      const zx = Math.floor(W * 0.24);
-      const zy = Math.floor(H * 0.19);
-      const TL = findMarker(0, 0, zx, zy, W * 0.06, H * 0.06, 0.6, 1.6);
-      const TR = findMarker(W - zx, 0, W, zy, W * 0.94, H * 0.06, 0.6, 1.6);
-      const BR = findMarker(W - zx, H - zy, W, H, W * 0.94, H * 0.94, 1.1, 2.8);
-      const BL = findMarker(0, H - zy, zx, H, W * 0.06, H * 0.94, 1.1, 2.8);
+      const zx = Math.floor(W * 0.22);
+      const zy = Math.floor(H * 0.18);
+      const TL = findMarker(0, 0, zx, zy, W * 0.088, H * 0.077, 0.6, 1.6);
+      const TR = findMarker(W - zx, 0, W, zy, W * 0.858, H * 0.077, 0.6, 1.6);
+      const BR = findMarker(W - zx, H - zy, W, H, W * 0.872, H * 0.938, 1.1, 2.8);
+      const BL = findMarker(0, H - zy, zx, H, W * 0.076, H * 0.938, 1.1, 2.8);
 
       if (!TL || !TR || !BR || !BL) return null;
       return [TL, TR, BR, BL];
@@ -592,10 +596,10 @@
 
       const detected = detectFourCornersStrict(gray, W, H);
       const corners = detected || [
-        { x: W * 0.056, y: H * 0.062 },
-        { x: W * 0.942, y: H * 0.052 },
-        { x: W * 0.946, y: H * 0.938 },
-        { x: W * 0.052, y: H * 0.938 }
+        { x: W * 0.088, y: H * 0.077 },
+        { x: W * 0.858, y: H * 0.077 },
+        { x: W * 0.872, y: H * 0.938 },
+        { x: W * 0.076, y: H * 0.938 }
       ];
 
       currentImageState = { gray, W, H, corners };
@@ -616,7 +620,7 @@
 
       function sampleDarkness(cx, cy, radius) {
         let inSum = 0, inCnt = 0, bgSum = 0, bgCnt = 0;
-        const rOut = radius * 2.1;
+        const rOut = radius * 2.05;
         for (let dy = -Math.ceil(rOut); dy <= Math.ceil(rOut); dy++) {
           for (let dx = -Math.ceil(rOut); dx <= Math.ceil(rOut); dx++) {
             const px = Math.round(cx + dx);
@@ -633,48 +637,16 @@
         return (bgCnt ? bgSum / bgCnt : 220) - (inCnt ? inSum / inCnt : 255);
       }
 
-      const spanW = Math.hypot(TR.x - TL.x, TR.y - TL.y);
-      const bubbleR = spanW * 0.0085;
+      const spanW = Math.hypot(BR.x - BL.x, BR.y - BL.y);
+      const bubbleR = spanW * 0.0082;
 
-      // 1. Auto-scan Nama Peserta (25 kolom x 26 huruf A-Z)
-      let namaTerbaca = '';
-      for (let c = 0; c < 25; c++) {
-        let maxDark = 22, bestIdx = -1;
-        for (let r = 0; r < 26; r++) {
-          const pt = mapUV(0.027 + c * 0.0185, 0.305 + r * 0.01492);
-          const d = sampleDarkness(pt.x, pt.y, bubbleR * 0.85);
-          if (d > maxDark) { maxDark = d; bestIdx = r; }
-        }
-        namaTerbaca += bestIdx >= 0 ? ALPHABET[bestIdx] : ' ';
-      }
-      namaTerbaca = namaTerbaca.trim().replace(/\s+/g, ' ');
-      if (namaTerbaca.length >= 2) {
-        document.getElementById('inputNama').value = namaTerbaca;
-      }
-
-      // 2. Auto-scan Nomor Peserta (9 digit)
-      const noCols = [0.517, 0.538, 0.573, 0.594, 0.615, 0.651, 0.672, 0.693, 0.728];
-      let noTerbaca = '';
-      for (let c = 0; c < noCols.length; c++) {
-        let maxDark = 22, bestDigit = '';
-        for (let d = 0; d < 10; d++) {
-          const pt = mapUV(noCols[c], 0.332 + d * 0.01511);
-          const dark = sampleDarkness(pt.x, pt.y, bubbleR * 0.85);
-          if (dark > maxDark) { maxDark = dark; bestDigit = String(d); }
-        }
-        noTerbaca += bestDigit;
-      }
-      if (noTerbaca.length >= 3) {
-        document.getElementById('inputNoPeserta').value = noTerbaca;
-      }
-
-      // 3. Koreksi Jawaban (50 Soal, 5 Kolom, Opsi A-E)
       const resCanvas = document.getElementById('resultCanvas');
       resCanvas.width = W;
       resCanvas.height = H;
       const rCtx = resCanvas.getContext('2d');
       rCtx.drawImage(work, 0, 0);
 
+      // Bingkai 4 marker sudut
       rCtx.strokeStyle = '#38bdf8';
       rCtx.lineWidth = Math.max(2, W * 0.003);
       rCtx.beginPath();
@@ -690,6 +662,7 @@
         rCtx.fill();
       });
 
+      // Pembacaan Khusus Area Jawaban (50 Soal, 5 Kolom, Opsi A–E)
       const totalSoal = appConfig.jumlahSoal;
       let benar = 0, salah = 0, kosong = 0;
       const detailArr = [];
@@ -698,18 +671,18 @@
         const col = Math.floor(q / 10);
         const rowInCol = q % 10;
         const isBottom = rowInCol >= 5;
-        const v = (isBottom ? 0.870 : 0.744) + (rowInCol % 5) * 0.0218;
+        const v = (isBottom ? V_BOT_START : V_TOP_START) + (rowInCol % 5) * V_ROW_PITCH;
 
         const scores = [];
         const coords = [];
         for (let o = 0; o < 5; o++) {
-          const u = 0.077 + col * 0.193 + o * 0.0224;
+          const u = U_START + col * U_COL_PITCH + o * U_OPT_PITCH;
           const pt = mapUV(u, v);
           coords.push(pt);
           scores.push(sampleDarkness(pt.x, pt.y, bubbleR));
 
           if (showCalib) {
-            rCtx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+            rCtx.fillStyle = 'rgba(56, 189, 248, 0.9)';
             rCtx.beginPath();
             rCtx.arc(pt.x, pt.y, Math.max(2, bubbleR * 0.35), 0, Math.PI * 2);
             rCtx.fill();
@@ -748,9 +721,7 @@
       lastScanResult = {
         action: 'simpanHasil',
         mapel: appConfig.mapel,
-        paket: appConfig.paket,
-        nama: document.getElementById('inputNama').value.trim(),
-        noPeserta: document.getElementById('inputNoPeserta').value.trim(),
+        jumlahSoal: totalSoal,
         benar, salah, kosong, nilai,
         detail: detailArr.map(d => `${d.no}:${d.jwb}(${d.knc})`).join(', ')
       };
@@ -847,15 +818,11 @@
       document.getElementById('video').classList.remove('hidden');
       document.getElementById('liveOverlayCanvas').classList.remove('hidden');
       document.getElementById('liveStatusBanner').classList.remove('hidden');
-      document.getElementById('inputNama').value = '';
-      document.getElementById('inputNoPeserta').value = '';
       scheduleAutoLoop();
     }
 
     async function saveCurrentResult(autoNext) {
       if (!lastScanResult) return;
-      lastScanResult.nama = document.getElementById('inputNama').value.trim() || 'Tanpa Nama';
-      lastScanResult.noPeserta = document.getElementById('inputNoPeserta').value.trim() || '-';
 
       const btn = document.getElementById('btnSimpan');
       btn.disabled = true;
@@ -883,8 +850,8 @@
       el.innerHTML = list.map(r => `
         <div class="flex justify-between items-center bg-slate-900/80 px-2.5 py-1.5 rounded-lg">
           <div class="truncate pr-2">
-            <span class="text-slate-200 font-semibold">${r.nama}</span>
-            <span class="text-slate-500 text-[11px]">• ${r.mapel}</span>
+            <span class="text-slate-200 font-semibold">${r.keterangan}</span>
+            <span class="text-slate-500 text-[11px]">• ${r.mapel} (${r.waktu})</span>
           </div>
           <span class="text-emerald-400 font-bold">${r.nilai}</span>
         </div>
@@ -940,12 +907,11 @@
         const res = await postToGas({
           action: 'simpanKunci',
           mapel,
-          paket: 'A',
           jumlahSoal: jumlah,
           kunci
         });
         if (res && res.status === 'ok') {
-          appConfig = { mapel, paket: 'A', jumlahSoal: jumlah, kunci };
+          appConfig = { mapel, jumlahSoal: jumlah, kunci };
           document.getElementById('headerInfo').textContent = `${mapel} • ${jumlah} Soal (A–E)`;
           btn.textContent = 'Kunci Tersimpan ✓';
         } else {
