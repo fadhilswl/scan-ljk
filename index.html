@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>LJK Scanner Jawaban • SMPN 4 Tuban</title>
+  <title>LJK Scanner Presisi • SMPN 4 Tuban</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans select-none">
@@ -11,7 +11,7 @@
   <!-- Header -->
   <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
     <div>
-      <h1 class="font-bold text-sm text-emerald-400">LJK Scanner Jawaban</h1>
+      <h1 class="font-bold text-sm text-emerald-400">LJK Scanner Presisi (Auto-Snap)</h1>
       <p id="headerInfo" class="text-xs text-slate-400">Coding • 50 Soal (A–E)</p>
     </div>
     <div class="flex items-center gap-2">
@@ -54,6 +54,10 @@
         <span class="font-semibold text-sky-300">Auto-Simpan</span>
       </label>
       <label class="flex items-center gap-1.5 cursor-pointer">
+        <input id="chkAutoSnap" type="checkbox" checked onchange="redrawIfLoaded()" class="accent-purple-400 w-3.5 h-3.5">
+        <span class="font-semibold text-purple-300">Auto-Snap Grid</span>
+      </label>
+      <label class="flex items-center gap-1.5 cursor-pointer">
         <input id="chkCalibGrid" type="checkbox" checked onchange="redrawIfLoaded()" class="accent-amber-400 w-3.5 h-3.5">
         <span class="font-semibold text-amber-300">Titik Kalibrasi</span>
       </label>
@@ -75,13 +79,13 @@
 
       <div id="liveStatusBanner" class="pointer-events-none absolute bottom-3 inset-x-3 flex justify-center">
         <span id="liveStatusText" class="text-[11px] font-semibold bg-black/80 text-amber-300 border border-amber-500/40 py-1 px-3 rounded-full">
-          Paskan 4 marker hitam sudut LJK ke bingkai
+          Arahkan kamera ke kotak JAWABAN & 2 marker bawah...
         </span>
       </div>
     </div>
 
     <p id="dragHint" class="hidden text-[11px] text-center text-sky-300">
-      Geser 4 titik biru di sudut foto jika posisi marker kurang pas.
+      Kotak biru mengunci langsung area <b>JAWABAN</b>. Geser 4 sudut biru jika perlu.
     </p>
 
     <!-- Tombol Jepret & Galeri -->
@@ -194,21 +198,13 @@
 
     let isScanningMode = true;
     let autoLoopTimer = null;
-    let prevCorners = null;
+    let prevBox = null;
     let stableCount = 0;
     let autoResetTimer = null;
     let audioCtx = null;
     let activeStream = null;
 
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
-
-    // Konstanta Geometri Terkalibrasi pada LJK ASAS UPT SMPN 4 Tuban
-    const U_START = 0.04655;      // Pusat opsi A pada kolom 1 (1–10)
-    const U_COL_PITCH = 0.19967;  // Jarak antar-kolom soal (1..10 -> 11..20 -> ...)
-    const U_OPT_PITCH = 0.02275;  // Jarak antar-opsi A -> B -> C -> D -> E
-    const V_TOP_START = 0.7596;   // Baris soal ke-1 pada tiap kolom (1, 11, 21, 31, 41)
-    const V_BOT_START = 0.8815;   // Baris soal ke-6 pada tiap kolom (6, 16, 26, 36, 46)
-    const V_ROW_PITCH = 0.02149;  // Jarak vertikal antar-baris soal
 
     window.onload = () => {
       startCamera();
@@ -331,7 +327,7 @@
       const enabled = document.getElementById('chkAutoScan').checked;
       if (enabled && isScanningMode) {
         stableCount = 0;
-        prevCorners = null;
+        prevBox = null;
         scheduleAutoLoop();
       } else {
         clearTimeout(autoLoopTimer);
@@ -370,110 +366,9 @@
       autoLoopTimer = setTimeout(processLiveFrame, 210);
     }
 
-    function processLiveFrame() {
-      const video = document.getElementById('video');
-      if (!video.videoWidth || !isScanningMode) {
-        scheduleAutoLoop();
-        return;
-      }
-
-      const dW = 360, dH = 480;
-      const dCanvas = document.getElementById('detectCanvas');
-      drawVideoCenterCrop3x4(video, dCanvas, dW, dH);
-
-      const data = dCanvas.getContext('2d').getImageData(0, 0, dW, dH).data;
-      const gray = new Float32Array(dW * dH);
-      for (let i = 0; i < dW * dH; i++) {
-        const idx = i * 4;
-        gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-      }
-
-      const corners = detectFourCornersStrict(gray, dW, dH);
-      const ov = document.getElementById('liveOverlayCanvas');
-      ov.width = dW;
-      ov.height = dH;
-      const oCtx = ov.getContext('2d');
-      oCtx.clearRect(0, 0, dW, dH);
-      drawCornerGuides(oCtx, dW, dH);
-
-      if (corners && isValidLJKQuad(corners, dW, dH)) {
-        const [TL, TR, BR, BL] = corners;
-        if (prevCorners) {
-          const maxShift = Math.max(
-            Math.hypot(TL.x - prevCorners[0].x, TL.y - prevCorners[0].y),
-            Math.hypot(TR.x - prevCorners[1].x, TR.y - prevCorners[1].y),
-            Math.hypot(BR.x - prevCorners[2].x, BR.y - prevCorners[2].y),
-            Math.hypot(BL.x - prevCorners[3].x, BL.y - prevCorners[3].y)
-          );
-          stableCount = maxShift < 9 ? stableCount + 1 : 1;
-        } else {
-          stableCount = 1;
-        }
-        prevCorners = corners;
-
-        oCtx.strokeStyle = stableCount >= 3 ? '#10b981' : '#38bdf8';
-        oCtx.lineWidth = 3;
-        oCtx.beginPath();
-        oCtx.moveTo(TL.x, TL.y); oCtx.lineTo(TR.x, TR.y);
-        oCtx.lineTo(BR.x, BR.y); oCtx.lineTo(BL.x, BL.y);
-        oCtx.closePath();
-        oCtx.stroke();
-
-        corners.forEach(p => {
-          oCtx.fillStyle = '#10b981';
-          oCtx.beginPath();
-          oCtx.arc(p.x, p.y, 6, 0, Math.PI * 2);
-          oCtx.fill();
-        });
-
-        const pct = Math.min(100, Math.round((stableCount / 4) * 100));
-        setLiveStatus(`LJK Terkunci • Menahan stabil ${pct}%`, 'emerald');
-
-        if (stableCount >= 4) {
-          stableCount = 0;
-          prevCorners = null;
-          playBeep();
-          captureLive();
-          return;
-        }
-      } else {
-        stableCount = 0;
-        prevCorners = null;
-        setLiveStatus('Paskan 4 marker hitam sudut LJK ke bingkai', 'amber');
-      }
-      scheduleAutoLoop();
-    }
-
-    function drawCornerGuides(ctx, W, H) {
-      const m = 22, len = 26;
-      ctx.strokeStyle = 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(m, m + len); ctx.lineTo(m, m); ctx.lineTo(m + len, m);
-      ctx.moveTo(W - m - len, m); ctx.lineTo(W - m, m); ctx.lineTo(W - m, m + len);
-      ctx.moveTo(W - m, H - m - len); ctx.lineTo(W - m, H - m); ctx.lineTo(W - m - len, H - m);
-      ctx.moveTo(m + len, H - m); ctx.lineTo(m, H - m); ctx.lineTo(m, H - m - len);
-      ctx.stroke();
-    }
-
-    function isValidLJKQuad(corners, W, H) {
-      const [TL, TR, BR, BL] = corners;
-      const topW = Math.hypot(TR.x - TL.x, TR.y - TL.y);
-      const botW = Math.hypot(BR.x - BL.x, BR.y - BL.y);
-      const leftH = Math.hypot(BL.x - TL.x, BL.y - TL.y);
-      const rightH = Math.hypot(BR.x - TR.x, BR.y - TR.y);
-      const avgW = (topW + botW) / 2;
-      const avgH = (leftH + rightH) / 2;
-
-      if (avgW < W * 0.48 || avgH < H * 0.52) return false;
-      if (Math.abs(topW - botW) / avgW > 0.25) return false;
-      if (Math.abs(leftH - rightH) / avgH > 0.25) return false;
-      const aspect = avgH / avgW;
-      return aspect >= 1.15 && aspect <= 1.65;
-    }
-
-    function detectFourCornersStrict(gray, W, H) {
-      function findMarker(x0, y0, x1, y1, cornerX, cornerY, minAspect, maxAspect) {
+    // Deteksi Lokal Kotak JAWABAN (menggunakan 2 marker bawah + banner gelap "JAWABAN")
+    function detectAnswerRegionLocal(gray, W, H) {
+      function findBottomBar(x0, y0, x1, y1, targetX, targetY) {
         let minLum = 255;
         for (let y = y0; y < y1; y += 2) {
           for (let x = x0; x < x1; x += 2) {
@@ -486,8 +381,8 @@
         const thresh = minLum + 48;
         const bw = x1 - x0;
         const visited = new Uint8Array(bw * (y1 - y0));
-        let bestBlob = null;
-        let bestScore = Infinity;
+        let best = null;
+        let bestDist = Infinity;
 
         for (let y = y0; y < y1; y++) {
           for (let x = x0; x < x1; x++) {
@@ -520,33 +415,148 @@
 
             const boxW = maxX - minX + 1;
             const boxH = maxY - minY + 1;
-            const fillRatio = cnt / (boxW * boxH);
+            const fill = cnt / (boxW * boxH);
             const aspect = boxW / boxH;
-            const minPx = Math.max(12, Math.floor(W * W * 0.00012));
+            const minPx = Math.max(15, Math.floor(W * W * 0.00014));
 
-            if (cnt >= minPx && fillRatio > 0.64 && aspect >= minAspect && aspect <= maxAspect && boxW < W * 0.12) {
+            if (cnt >= minPx && fill > 0.65 && aspect >= 1.2 && aspect <= 3.2 && boxW < W * 0.14) {
               const cx = sumX / cnt;
               const cy = sumY / cnt;
-              const dist = Math.hypot(cx - cornerX, cy - cornerY);
-              if (dist < bestScore) {
-                bestScore = dist;
-                bestBlob = { x: cx, y: cy };
+              const dist = Math.hypot(cx - targetX, cy - targetY);
+              if (dist < bestDist) {
+                bestDist = dist;
+                best = { x: cx, y: cy, w: boxW, h: boxH };
               }
             }
           }
         }
-        return bestBlob;
+        return best;
       }
 
-      const zx = Math.floor(W * 0.22);
-      const zy = Math.floor(H * 0.18);
-      const TL = findMarker(0, 0, zx, zy, W * 0.088, H * 0.077, 0.6, 1.6);
-      const TR = findMarker(W - zx, 0, W, zy, W * 0.858, H * 0.077, 0.6, 1.6);
-      const BR = findMarker(W - zx, H - zy, W, H, W * 0.872, H * 0.938, 1.1, 2.8);
-      const BL = findMarker(0, H - zy, zx, H, W * 0.076, H * 0.938, 1.1, 2.8);
+      const zx = Math.floor(W * 0.25);
+      const yStart = Math.floor(H * 0.72);
+      const BL_bar = findBottomBar(0, yStart, zx, H, W * 0.08, H * 0.94);
+      const BR_bar = findBottomBar(W - zx, yStart, W, H, W * 0.88, H * 0.94);
 
-      if (!TL || !TR || !BR || !BL) return null;
+      if (!BL_bar || !BR_bar) return null;
+
+      const dx = BR_bar.x - BL_bar.x;
+      const dy = BR_bar.y - BL_bar.y;
+      const span = Math.hypot(dx, dy);
+      if (span < W * 0.5) return null;
+
+      const ux = dx / span;
+      const uy = dy / span;
+      // Vektor tegak lurus ke atas kertas
+      const nx = uy;
+      const ny = -ux;
+
+      // Cari batang hitam header "JAWABAN" di atas garis bawah (jarak 0.26*span .. 0.44*span)
+      let bestDist = 0.345 * span;
+      let minLineLum = 255;
+
+      for (let d = Math.floor(0.26 * span); d <= Math.ceil(0.44 * span); d += 2) {
+        let sum = 0, cnt = 0;
+        for (let t = 0.12; t <= 0.88; t += 0.02) {
+          const px = Math.round(BL_bar.x + ux * (t * span) + nx * d);
+          const py = Math.round(BL_bar.y + uy * (t * span) + ny * d);
+          if (px >= 0 && py >= 0 && px < W && py < H) {
+            sum += gray[py * W + px];
+            cnt++;
+          }
+        }
+        const avg = cnt ? sum / cnt : 255;
+        if (avg < minLineLum) {
+          minLineLum = avg;
+          bestDist = d;
+        }
+      }
+
+      // Batas atas area jawaban tepat di bawah banner JAWABAN, batas bawah tepat di atas 2 marker
+      const topDist = bestDist - 0.024 * span;
+      const botDist = 0.028 * span;
+      const leftPad = -0.028 * span;
+      const rightPad = 1.032 * span;
+
+      const TL = { x: BL_bar.x + ux * leftPad + nx * topDist, y: BL_bar.y + uy * leftPad + ny * topDist };
+      const TR = { x: BL_bar.x + ux * rightPad + nx * topDist, y: BL_bar.y + uy * rightPad + ny * topDist };
+      const BR = { x: BL_bar.x + ux * rightPad + nx * botDist, y: BL_bar.y + uy * rightPad + ny * botDist };
+      const BL = { x: BL_bar.x + ux * leftPad + nx * botDist, y: BL_bar.y + uy * leftPad + ny * botDist };
+
       return [TL, TR, BR, BL];
+    }
+
+    function processLiveFrame() {
+      const video = document.getElementById('video');
+      if (!video.videoWidth || !isScanningMode) {
+        scheduleAutoLoop();
+        return;
+      }
+
+      const dW = 360, dH = 480;
+      const dCanvas = document.getElementById('detectCanvas');
+      drawVideoCenterCrop3x4(video, dCanvas, dW, dH);
+
+      const data = dCanvas.getContext('2d').getImageData(0, 0, dW, dH).data;
+      const gray = new Float32Array(dW * dH);
+      for (let i = 0; i < dW * dH; i++) {
+        const idx = i * 4;
+        gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
+      }
+
+      const box = detectAnswerRegionLocal(gray, dW, dH);
+      const ov = document.getElementById('liveOverlayCanvas');
+      ov.width = dW;
+      ov.height = dH;
+      const oCtx = ov.getContext('2d');
+      oCtx.clearRect(0, 0, dW, dH);
+
+      // Panduan area bawah layar
+      oCtx.strokeStyle = 'rgba(255,255,255,0.35)';
+      oCtx.setLineDash([6, 6]);
+      oCtx.lineWidth = 2;
+      oCtx.strokeRect(18, Math.round(dH * 0.68), dW - 36, Math.round(dH * 0.28));
+      oCtx.setLineDash([]);
+
+      if (box) {
+        const [TL, TR, BR, BL] = box;
+        if (prevBox) {
+          const maxShift = Math.max(
+            Math.hypot(TL.x - prevBox[0].x, TL.y - prevBox[0].y),
+            Math.hypot(TR.x - prevBox[1].x, TR.y - prevBox[1].y),
+            Math.hypot(BR.x - prevBox[2].x, BR.y - prevBox[2].y),
+            Math.hypot(BL.x - prevBox[3].x, BL.y - prevBox[3].y)
+          );
+          stableCount = maxShift < 8 ? stableCount + 1 : 1;
+        } else {
+          stableCount = 1;
+        }
+        prevBox = box;
+
+        oCtx.strokeStyle = stableCount >= 3 ? '#10b981' : '#38bdf8';
+        oCtx.lineWidth = 3;
+        oCtx.beginPath();
+        oCtx.moveTo(TL.x, TL.y); oCtx.lineTo(TR.x, TR.y);
+        oCtx.lineTo(BR.x, BR.y); oCtx.lineTo(BL.x, BL.y);
+        oCtx.closePath();
+        oCtx.stroke();
+
+        const pct = Math.min(100, Math.round((stableCount / 4) * 100));
+        setLiveStatus(`Blok JAWABAN Terkunci • Stabil ${pct}%`, 'emerald');
+
+        if (stableCount >= 4) {
+          stableCount = 0;
+          prevBox = null;
+          playBeep();
+          captureLive();
+          return;
+        }
+      } else {
+        stableCount = 0;
+        prevBox = null;
+        setLiveStatus('Paskan area JAWABAN & 2 marker bawah di bingkai', 'amber');
+      }
+      scheduleAutoLoop();
     }
 
     function captureLive() {
@@ -570,7 +580,7 @@
       const img = new Image();
       img.onload = () => {
         const work = document.getElementById('workCanvas');
-        const scale = Math.min(1, 1300 / Math.max(img.width, img.height));
+        const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
         work.width = Math.round(img.width * scale);
         work.height = Math.round(img.height * scale);
         work.getContext('2d').drawImage(img, 0, 0, work.width, work.height);
@@ -594,16 +604,37 @@
         gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
       }
 
-      const detected = detectFourCornersStrict(gray, W, H);
+      const detected = detectAnswerRegionLocal(gray, W, H);
       const corners = detected || [
-        { x: W * 0.088, y: H * 0.077 },
-        { x: W * 0.858, y: H * 0.077 },
-        { x: W * 0.872, y: H * 0.938 },
-        { x: W * 0.076, y: H * 0.938 }
+        { x: W * 0.052, y: H * 0.722 },
+        { x: W * 0.900, y: H * 0.722 },
+        { x: W * 0.900, y: H * 0.922 },
+        { x: W * 0.052, y: H * 0.922 }
       ];
 
       currentImageState = { gray, W, H, corners };
       evaluateWithCurrentCorners(true);
+    }
+
+    // Matriks Homografi Proyektif 3x3 (memetakan [0,1]x[0,1] ke quad TL,TR,BR,BL secara lurus sempurna)
+    function computeHomography(TL, TR, BR, BL) {
+      const dx1 = TR.x - BR.x, dx2 = BL.x - BR.x, dx3 = TL.x - TR.x + BR.x - BL.x;
+      const dy1 = TR.y - BR.y, dy2 = BL.y - BR.y, dy3 = TL.y - TR.y + BR.y - BL.y;
+      const det = dx1 * dy2 - dx2 * dy1;
+      const g = Math.abs(det) > 1e-6 ? (dx3 * dy2 - dx2 * dy3) / det : 0;
+      const h = Math.abs(det) > 1e-6 ? (dx1 * dy3 - dx3 * dy1) / det : 0;
+
+      const a = TR.x - TL.x + g * TR.x;
+      const b = BL.x - TL.x + h * BL.x;
+      const c = TL.x;
+      const d = TR.y - TL.y + g * TR.y;
+      const e = BL.y - TL.y + h * BL.y;
+      const f = TL.y;
+
+      return (u, v) => {
+        const w = g * u + h * v + 1;
+        return { x: (a * u + b * v + c) / w, y: (d * u + e * v + f) / w };
+      };
     }
 
     function evaluateWithCurrentCorners(isInitialCapture) {
@@ -611,16 +642,13 @@
       const [TL, TR, BR, BL] = corners;
       const work = document.getElementById('workCanvas');
       const showCalib = document.getElementById('chkCalibGrid').checked;
+      const useAutoSnap = document.getElementById('chkAutoSnap').checked;
 
-      function mapUV(u, v) {
-        const x = (1 - u) * (1 - v) * TL.x + u * (1 - v) * TR.x + u * v * BR.x + (1 - u) * v * BL.x;
-        const y = (1 - u) * (1 - v) * TL.y + u * (1 - v) * TR.y + u * v * BR.y + (1 - u) * v * BL.y;
-        return { x, y };
-      }
+      const mapUV = computeHomography(TL, TR, BR, BL);
 
       function sampleDarkness(cx, cy, radius) {
         let inSum = 0, inCnt = 0, bgSum = 0, bgCnt = 0;
-        const rOut = radius * 2.05;
+        const rOut = radius * 2.0;
         for (let dy = -Math.ceil(rOut); dy <= Math.ceil(rOut); dy++) {
           for (let dx = -Math.ceil(rOut); dx <= Math.ceil(rOut); dx++) {
             const px = Math.round(cx + dx);
@@ -638,15 +666,68 @@
       }
 
       const spanW = Math.hypot(BR.x - BL.x, BR.y - BL.y);
-      const bubbleR = spanW * 0.0082;
+      const bubbleR = spanW * 0.0078;
 
+      // Prior koordinat (u, v) di dalam kotak JAWABAN
+      const baseU = [];
+      for (let c = 0; c < 5; c++) {
+        for (let o = 0; o < 5; o++) {
+          baseU.push(0.0778 + c * 0.1875 + o * 0.02135);
+        }
+      }
+      const baseV = [];
+      for (let r = 0; r < 10; r++) {
+        const isBot = r >= 5;
+        baseV.push((isBot ? 0.595 : 0.105) + (r % 5) * 0.0905);
+      }
+
+      // Auto-Snap Grid: mencari puncak kegelapan lingkaran (A-E) pada setiap baris & kolom
+      const snappedV = [...baseV];
+      const snappedU = [...baseU];
+
+      if (useAutoSnap) {
+        // 1. Snap 10 baris secara vertikal
+        for (let r = 0; r < 10; r++) {
+          let bestDv = 0, maxScore = -Infinity;
+          for (let dv = -0.032; dv <= 0.032; dv += 0.003) {
+            let sum = 0;
+            for (let colIdx = 0; colIdx < 25; colIdx++) {
+              const pt = mapUV(baseU[colIdx], baseV[r] + dv);
+              const px = Math.round(pt.x), py = Math.round(pt.y);
+              if (px >= 0 && py >= 0 && px < W && py < H) {
+                sum += (255 - gray[py * W + px]);
+              }
+            }
+            if (sum > maxScore) { maxScore = sum; bestDv = dv; }
+          }
+          snappedV[r] = baseV[r] + bestDv;
+        }
+
+        // 2. Snap 25 kolom bulatan secara horizontal
+        for (let colIdx = 0; colIdx < 25; colIdx++) {
+          let bestDu = 0, maxScore = -Infinity;
+          for (let du = -0.008; du <= 0.008; du += 0.001) {
+            let sum = 0;
+            for (let r = 0; r < 10; r++) {
+              const pt = mapUV(baseU[colIdx] + du, snappedV[r]);
+              const px = Math.round(pt.x), py = Math.round(pt.y);
+              if (px >= 0 && py >= 0 && px < W && py < H) {
+                sum += (255 - gray[py * W + px]);
+              }
+            }
+            if (sum > maxScore) { maxScore = sum; bestDu = du; }
+          }
+          snappedU[colIdx] = baseU[colIdx] + bestDu;
+        }
+      }
+
+      // Render visual ke resultCanvas
       const resCanvas = document.getElementById('resultCanvas');
       resCanvas.width = W;
       resCanvas.height = H;
       const rCtx = resCanvas.getContext('2d');
       rCtx.drawImage(work, 0, 0);
 
-      // Bingkai 4 marker sudut
       rCtx.strokeStyle = '#38bdf8';
       rCtx.lineWidth = Math.max(2, W * 0.003);
       rCtx.beginPath();
@@ -658,11 +739,10 @@
       corners.forEach(pt => {
         rCtx.fillStyle = '#38bdf8';
         rCtx.beginPath();
-        rCtx.arc(pt.x, pt.y, Math.max(8, W * 0.012), 0, Math.PI * 2);
+        rCtx.arc(pt.x, pt.y, Math.max(8, W * 0.011), 0, Math.PI * 2);
         rCtx.fill();
       });
 
-      // Pembacaan Khusus Area Jawaban (50 Soal, 5 Kolom, Opsi A–E)
       const totalSoal = appConfig.jumlahSoal;
       let benar = 0, salah = 0, kosong = 0;
       const detailArr = [];
@@ -670,19 +750,18 @@
       for (let q = 0; q < totalSoal; q++) {
         const col = Math.floor(q / 10);
         const rowInCol = q % 10;
-        const isBottom = rowInCol >= 5;
-        const v = (isBottom ? V_BOT_START : V_TOP_START) + (rowInCol % 5) * V_ROW_PITCH;
+        const v = snappedV[rowInCol];
 
         const scores = [];
         const coords = [];
         for (let o = 0; o < 5; o++) {
-          const u = U_START + col * U_COL_PITCH + o * U_OPT_PITCH;
+          const u = snappedU[col * 5 + o];
           const pt = mapUV(u, v);
           coords.push(pt);
           scores.push(sampleDarkness(pt.x, pt.y, bubbleR));
 
           if (showCalib) {
-            rCtx.fillStyle = 'rgba(56, 189, 248, 0.9)';
+            rCtx.fillStyle = 'rgba(56, 189, 248, 0.95)';
             rCtx.beginPath();
             rCtx.arc(pt.x, pt.y, Math.max(2, bubbleR * 0.35), 0, Math.PI * 2);
             rCtx.fill();
@@ -809,7 +888,7 @@
       clearTimeout(autoResetTimer);
       currentImageState = null;
       stableCount = 0;
-      prevCorners = null;
+      prevBox = null;
       isScanningMode = true;
 
       document.getElementById('resultCanvas').classList.add('hidden');
