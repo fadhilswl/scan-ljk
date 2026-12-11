@@ -119,10 +119,10 @@
       </div>
 
       <p id="aiNoteBanner" class="text-[10px] bg-slate-900/90 text-slate-300 px-2.5 py-1.5 rounded-lg border border-slate-700">
-        Ketuk kotak nomor untuk koreksi manual, atau tahan untuk melihat catatan AI.
+        Susunan hasil mengikuti posisi kolom LJK (5 atas, 5 bawah). Ketuk kotak untuk koreksi manual.
       </p>
 
-      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-56 overflow-y-auto pt-1 border-t border-slate-700"></div>
+      <div id="resDetailGrid" class="space-y-2 text-[10px] pt-2 border-t border-slate-700"></div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="resetScanner()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-xs font-semibold">
@@ -187,7 +187,8 @@
       </div>
     </div>
 
-    <div id="kunciGrid" class="grid grid-cols-2 gap-2"></div>
+    <!-- Editor Kunci Urut Vertikal 5-5 per Kolom LJK -->
+    <div id="kunciGrid" class="space-y-3"></div>
 
     <button onclick="saveKunciToServer()" id="btnSaveKunci" class="w-full bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl text-xs">
       Simpan Kunci Jawaban
@@ -206,7 +207,6 @@
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
     const CYCLE_JWB = ['A', 'B', 'C', 'D', 'E', '-', 'GANDA'];
 
-    // Rentang potongan horizontal tiap kolom (dengan overlap 4% agar nomor dan bulatan tidak terpotong)
     const COL_RANGES = [
       [0.00, 0.24],
       [0.19, 0.43],
@@ -301,7 +301,6 @@
       }
     }
 
-    // Peregangan kontras adaptif agar arsiran pensil 2B pekat & bekas hapusan tersaring putih
     function enhancePencilContrast(canvas) {
       const ctx = canvas.getContext('2d');
       const w = canvas.width;
@@ -478,6 +477,20 @@
       document.getElementById('aiNoteBanner').textContent = `No. ${item.no} diubah menjadi ${item.jwb}`;
     }
 
+    function buildHasilButton(idx) {
+      const d = currentHasil.detail[idx];
+      if (!d) return `<div class="rounded px-1 py-1"></div>`;
+      const ok = d.jwb === d.knc;
+      const warn = d.jwb === '-' || d.jwb === 'GANDA';
+      const cls = ok
+        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
+        : warn
+          ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+          : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+      return `<button type="button" onclick="koreksiManualSoal(${idx})" title="${d.note}" class="w-full border ${cls} rounded px-1 py-1 text-center active:scale-95">${d.no}.<b>${d.jwb}</b>/${d.knc}</button>`;
+    }
+
+    // Tampilkan hasil koreksi sejajar posisi LJK (Blok Atas: 1-5, 11-15, 21-25, 31-35, 41-45; Blok Bawah: 6-10, 16-20, 26-30, 36-40, 46-50)
     function renderHasilCard() {
       const h = currentHasil;
       document.getElementById('resMapelInfo').textContent = `${h.mapel} (${h.jumlahSoal} Soal)`;
@@ -488,16 +501,28 @@
       document.getElementById('badgeNilai').textContent = `Nilai: ${h.nilai}`;
       document.getElementById('badgeNilai').classList.remove('hidden');
 
-      document.getElementById('resDetailGrid').innerHTML = h.detail.map((d, idx) => {
-        const ok = d.jwb === d.knc;
-        const warn = d.jwb === '-' || d.jwb === 'GANDA';
-        const cls = ok
-          ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-          : warn
-            ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-            : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
-        return `<button type="button" onclick="koreksiManualSoal(${idx})" title="${d.note}" class="border ${cls} rounded px-1 py-1 text-center active:scale-95">${d.no}.<b>${d.jwb}</b>/${d.knc}</button>`;
-      }).join('');
+      const numCols = Math.ceil(h.jumlahSoal / 10);
+      let topColsHtml = '';
+      let botColsHtml = '';
+
+      for (let c = 0; c < numCols; c++) {
+        let topCol = '<div class="space-y-1">';
+        let botCol = '<div class="space-y-1">';
+        for (let r = 0; r < 5; r++) {
+          topCol += buildHasilButton(c * 10 + r);
+          botCol += buildHasilButton(c * 10 + 5 + r);
+        }
+        topCol += '</div>';
+        botCol += '</div>';
+        topColsHtml += topCol;
+        botColsHtml += botCol;
+      }
+
+      document.getElementById('resDetailGrid').innerHTML = `
+        <div class="grid grid-cols-${numCols} gap-1">${topColsHtml}</div>
+        <div class="border-t border-slate-700/80 my-1"></div>
+        <div class="grid grid-cols-${numCols} gap-1">${botColsHtml}</div>
+      `;
 
       document.getElementById('resultCard').classList.remove('hidden');
       const btnSimpan = document.getElementById('btnSimpan');
@@ -557,26 +582,59 @@
       `).join('');
     }
 
+    function renderKunciItemHtml(idx) {
+      const cur = appConfig.kunci[idx] || 'A';
+      return `
+        <div class="bg-slate-900/90 border border-slate-700/80 rounded-lg px-2 py-1.5 flex items-center justify-between text-[11px]">
+          <span class="font-bold text-slate-300 w-6">${idx + 1}.</span>
+          <div class="flex gap-0.5">
+            ${OPTS.map(o => `
+              <button type="button" onclick="setKunciItem(${idx}, '${o}')"
+                class="w-5 h-5 rounded font-bold ${cur === o ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700 text-slate-300'}">
+                ${o}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Susun Kunci Jawaban per Kolom LJK, urut vertikal 5-5 ke bawah (Kiri: 1-5, Kanan: 6-10, dst.)
     function renderKunciEditor() {
       const jumlah = Number(document.getElementById('cfgJumlah').value);
       const grid = document.getElementById('kunciGrid');
       let html = '';
-      for (let i = 0; i < jumlah; i++) {
-        const cur = appConfig.kunci[i] || 'A';
+
+      for (let start = 0; start < jumlah; start += 10) {
+        const end = Math.min(jumlah, start + 10);
+        const colNo = Math.floor(start / 10) + 1;
+
+        let leftColHtml = '<div class="space-y-1.5">';
+        for (let r = 0; r < 5 && start + r < end; r++) {
+          leftColHtml += renderKunciItemHtml(start + r);
+        }
+        leftColHtml += '</div>';
+
+        let rightColHtml = '<div class="space-y-1.5">';
+        for (let r = 5; r < 10 && start + r < end; r++) {
+          rightColHtml += renderKunciItemHtml(start + r);
+        }
+        rightColHtml += '</div>';
+
         html += `
-          <div class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 flex items-center justify-between text-[11px]">
-            <span class="font-bold text-slate-300 w-7">${i + 1}.</span>
-            <div class="flex gap-0.5">
-              ${OPTS.map(o => `
-                <button type="button" onclick="setKunciItem(${i}, '${o}')"
-                  class="w-5 h-5 rounded font-bold ${cur === o ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700 text-slate-300'}">
-                  ${o}
-                </button>
-              `).join('')}
+          <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-bold text-emerald-400 px-0.5">
+              <span>Kolom ${colNo} (No. ${start + 1}–${end})</span>
+              <span class="text-[10px] text-slate-400 font-normal">Urut 5–5 ke bawah</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              ${leftColHtml}
+              ${rightColHtml}
             </div>
           </div>
         `;
       }
+
       grid.innerHTML = html;
     }
 
