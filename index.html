@@ -57,34 +57,27 @@
       </div>
     </div>
 
-    <!-- Area Kamera dengan Indikator Warna Otomatis -->
-    <div id="cameraFrame" class="relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl transition-colors duration-200">
+    <!-- Area Kamera dengan Panduan 5 Kolom Statis -->
+    <div id="cameraFrame" class="relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
       <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
 
-      <!-- Grid Panduan 5 Kolom Dinamis -->
+      <!-- Grid Panduan 5 Kolom -->
       <div id="guideBox" class="pointer-events-none absolute inset-2 grid grid-cols-5 gap-1">
-        <div id="colGuide-0" class="border-2 border-dashed border-slate-400/60 rounded flex items-start justify-center pt-1 transition-colors duration-150">
-          <span id="colLabel-0" class="text-[9px] bg-black/75 text-slate-300 px-1 rounded font-semibold">1–10</span>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/75 text-emerald-300 px-1 rounded font-semibold">1–10</span>
         </div>
-        <div id="colGuide-1" class="border-2 border-dashed border-slate-400/60 rounded flex items-start justify-center pt-1 transition-colors duration-150">
-          <span id="colLabel-1" class="text-[9px] bg-black/75 text-slate-300 px-1 rounded font-semibold">11–20</span>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/75 text-emerald-300 px-1 rounded font-semibold">11–20</span>
         </div>
-        <div id="colGuide-2" class="border-2 border-dashed border-slate-400/60 rounded flex items-start justify-center pt-1 transition-colors duration-150">
-          <span id="colLabel-2" class="text-[9px] bg-black/75 text-slate-300 px-1 rounded font-semibold">21–30</span>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/75 text-emerald-300 px-1 rounded font-semibold">21–30</span>
         </div>
-        <div id="colGuide-3" class="border-2 border-dashed border-slate-400/60 rounded flex items-start justify-center pt-1 transition-colors duration-150">
-          <span id="colLabel-3" class="text-[9px] bg-black/75 text-slate-300 px-1 rounded font-semibold">31–40</span>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/75 text-emerald-300 px-1 rounded font-semibold">31–40</span>
         </div>
-        <div id="colGuide-4" class="border-2 border-dashed border-slate-400/60 rounded flex items-start justify-center pt-1 transition-colors duration-150">
-          <span id="colLabel-4" class="text-[9px] bg-black/75 text-slate-300 px-1 rounded font-semibold">41–50</span>
+        <div class="border border-dashed border-emerald-400/70 rounded flex items-start justify-center pt-1">
+          <span class="text-[9px] bg-black/75 text-emerald-300 px-1 rounded font-semibold">41–50</span>
         </div>
-      </div>
-
-      <!-- Indikator Status Kesejajaran -->
-      <div class="pointer-events-none absolute bottom-2 inset-x-0 flex justify-center z-10">
-        <span id="alignStatusPill" class="text-[10px] font-bold bg-slate-950/85 text-slate-300 border border-slate-600 px-3 py-0.5 rounded-full transition-colors duration-150">
-          Arahkan ke kolom JAWABAN...
-        </span>
       </div>
 
       <!-- Loading AI Overlay -->
@@ -103,8 +96,8 @@
       </div>
     </div>
 
-    <!-- Tombol Aksi Utama (Kamera Penuh) -->
-    <button id="btnCapture" onclick="captureAndScanAI()" class="w-full bg-slate-700 hover:bg-emerald-500 text-white hover:text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg transition-colors duration-150">
+    <!-- Tombol Jepret Manual -->
+    <button id="btnCapture" onclick="captureAndScanAI()" class="w-full bg-emerald-500 hover:bg-emerald-600 active:scale-[0.99] text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg transition">
       Jepret & Scan AI
     </button>
 
@@ -223,7 +216,6 @@
 
   <canvas id="workCanvas" class="hidden"></canvas>
   <canvas id="sliceCanvas" class="hidden"></canvas>
-  <canvas id="alignCanvas" width="200" height="112" class="hidden"></canvas>
 
   <script>
     const STORAGE_KEY = 'ljk_gas_api_url';
@@ -232,9 +224,6 @@
     let savedKeysMap = {};
     let currentHasil = null;
     let activeStream = null;
-    let alignTimer = null;
-    let prevSampleLum = null;
-    let currentTab = 'scan';
     let isScanningAI = false;
 
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
@@ -380,7 +369,6 @@
     }
 
     function switchTab(tab) {
-      currentTab = tab;
       ['scan', 'kunci'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.getElementById(`tab-${t}`);
@@ -403,137 +391,10 @@
         video.srcObject = activeStream;
         await video.play();
         overlay.classList.add('hidden');
-        startAlignmentMonitor();
       } catch (err) {
         overlay.classList.remove('hidden');
         document.getElementById('camDiagDetail').textContent = `Izin kamera belum diberikan (${err.name}). Ketuk tombol di bawah.`;
       }
-    }
-
-    // Deteksi kesejajaran 5 kolom secara real-time & ubah warna bingkai otomatis
-    function startAlignmentMonitor() {
-      if (alignTimer) clearInterval(alignTimer);
-      const aCanvas = document.getElementById('alignCanvas');
-      const aCtx = aCanvas.getContext('2d', { willReadFrequently: true });
-      const W = aCanvas.width;  // 200
-      const H = aCanvas.height; // 112
-
-      alignTimer = setInterval(() => {
-        if (currentTab !== 'scan' || isScanningAI) return;
-        const video = document.getElementById('video');
-        if (!video || !video.videoWidth || video.readyState < 2) return;
-
-        const vw = video.videoWidth;
-        const vh = video.videoHeight;
-        const targetAspect = 16 / 9;
-        let sx = 0, sy = 0, sw = vw, sh = vh;
-        if (vw / vh > targetAspect) {
-          sw = Math.round(vh * targetAspect);
-          sx = Math.floor((vw - sw) / 2);
-        } else {
-          sh = Math.round(vw / targetAspect);
-          sy = Math.floor((vh - sh) / 2);
-        }
-
-        aCtx.drawImage(video, sx, sy, sw, sh, 0, 0, W, H);
-        const data = aCtx.getImageData(0, 0, W, H).data;
-        const lum = new Uint8Array(W * H);
-        const hist = new Uint32Array(256);
-
-        let motionSum = 0;
-        for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-          const y = (data[i] * 77 + data[i + 1] * 150 + data[i + 2] * 29) >> 8;
-          lum[p] = y;
-          hist[y]++;
-          if (prevSampleLum) motionSum += Math.abs(y - prevSampleLum[p]);
-        }
-        const avgMotion = prevSampleLum ? motionSum / (W * H) : 0;
-        prevSampleLum = lum;
-
-        // Estimasi tingkat putih kertas (persentil ke-88 kecerahan)
-        let acc = 0, paperWhite = 180;
-        const target88 = W * H * 0.88;
-        for (let v = 0; v < 256; v++) {
-          acc += hist[v];
-          if (acc >= target88) { paperWhite = v; break; }
-        }
-
-        const activeCols = Math.min(5, Math.ceil((Number(appConfig.jumlahSoal) || 50) / 10));
-        const inkThresh = paperWhite * 0.77;
-        const y0 = Math.floor(H * 0.14);
-        const y1 = Math.floor(H * 0.90);
-
-        let alignedCount = 0;
-
-        for (let c = 0; c < 5; c++) {
-          const boxEl = document.getElementById(`colGuide-${c}`);
-          const lblEl = document.getElementById(`colLabel-${c}`);
-          if (!boxEl || !lblEl) continue;
-
-          if (c >= activeCols) {
-            boxEl.className = 'border border-dashed border-slate-600/40 rounded flex items-start justify-center pt-1 opacity-40';
-            lblEl.className = 'text-[9px] bg-black/60 text-slate-500 px-1 rounded';
-            continue;
-          }
-
-          const x0 = Math.floor(W * (c * 0.20 + 0.03));
-          const x1 = Math.floor(W * (c * 0.20 + 0.17));
-          let totalPx = 0, inkPx = 0, edgeTransitions = 0;
-
-          for (let y = y0; y < y1; y++) {
-            const rowOff = y * W;
-            for (let x = x0; x < x1; x++) {
-              const cur = lum[rowOff + x];
-              const left = lum[rowOff + x - 1];
-              totalPx++;
-              if (cur < inkThresh) inkPx++;
-              if (Math.abs(cur - left) > 28) edgeTransitions++;
-            }
-          }
-
-          const inkRatio = inkPx / Math.max(1, totalPx);
-          const edgeRatio = edgeTransitions / Math.max(1, totalPx);
-          const isColGood = paperWhite >= 75 && inkRatio >= 0.05 && inkRatio <= 0.48 && edgeRatio >= 0.04;
-
-          if (isColGood) {
-            alignedCount++;
-            boxEl.className = 'border-2 border-solid border-emerald-400 bg-emerald-400/15 rounded flex items-start justify-center pt-1 transition-colors duration-150';
-            lblEl.className = 'text-[9px] bg-emerald-500 text-slate-950 px-1 rounded font-extrabold';
-          } else {
-            boxEl.className = 'border-2 border-dashed border-amber-400/75 rounded flex items-start justify-center pt-1 transition-colors duration-150';
-            lblEl.className = 'text-[9px] bg-black/75 text-amber-300 px-1 rounded font-semibold';
-          }
-        }
-
-        const frameEl = document.getElementById('cameraFrame');
-        const pillEl = document.getElementById('alignStatusPill');
-        const btnEl = document.getElementById('btnCapture');
-        const isSteady = avgMotion < 12;
-
-        if (paperWhite < 75) {
-          frameEl.className = 'relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-rose-500 shadow-xl transition-colors duration-200';
-          pillEl.className = 'text-[10px] font-bold bg-rose-950/90 text-rose-300 border border-rose-500 px-3 py-0.5 rounded-full';
-          pillEl.textContent = 'Cahaya terlalu redup • Tambah penerangan';
-          btnEl.className = 'w-full bg-slate-700 hover:bg-emerald-500 text-white hover:text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg transition-colors duration-150';
-        } else if (alignedCount === activeCols && isSteady) {
-          frameEl.className = 'relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-4 border-emerald-400 shadow-xl shadow-emerald-500/25 transition-colors duration-150';
-          pillEl.className = 'text-[10px] font-extrabold bg-emerald-500 text-slate-950 px-3 py-0.5 rounded-full shadow';
-          pillEl.textContent = '✓ Posisi Kolom Pas & Fokus — Siap Jepret!';
-          btnEl.className = 'w-full bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold py-3.5 rounded-xl text-sm shadow-lg shadow-emerald-500/30 transition-colors duration-150';
-        } else if (alignedCount >= Math.max(1, activeCols - 2)) {
-          frameEl.className = 'relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-amber-400 shadow-xl transition-colors duration-200';
-          pillEl.className = 'text-[10px] font-bold bg-amber-950/90 text-amber-300 border border-amber-400/70 px-3 py-0.5 rounded-full';
-          pillEl.textContent = isSteady
-            ? `Sejajarkan sisa ${activeCols - alignedCount} kolom ke kotak hijau`
-            : 'Tahan HP agar stabil & fokus...';
-          btnEl.className = 'w-full bg-amber-500 hover:bg-emerald-400 text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg transition-colors duration-150';
-        } else {
-          frameEl.className = 'relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border-2 border-slate-600 shadow-xl transition-colors duration-200';
-          pillEl.className = 'text-[10px] font-bold bg-slate-950/85 text-slate-300 border border-slate-600 px-3 py-0.5 rounded-full';
-          pillEl.textContent = 'Arahkan hingga 5 kolom JAWABAN masuk kotak';
-          btnEl.className = 'w-full bg-slate-700 hover:bg-emerald-500 text-white hover:text-slate-950 font-bold py-3.5 rounded-xl text-sm shadow-lg transition-colors duration-150';
-        }
-      }, 240);
     }
 
     function enhancePencilContrast(canvas) {
@@ -609,6 +470,7 @@
     }
 
     function captureAndScanAI() {
+      if (isScanningAI) return;
       const video = document.getElementById('video');
       if (!video.videoWidth) {
         startCamera();
@@ -639,6 +501,8 @@
 
     async function sendColumnsToAI(columnsBase64) {
       isScanningAI = true;
+      const btnCapture = document.getElementById('btnCapture');
+      btnCapture.disabled = true;
       document.getElementById('loadingOverlay').classList.remove('hidden');
       document.getElementById('resultCard').classList.add('hidden');
 
@@ -651,6 +515,7 @@
         });
 
         isScanningAI = false;
+        btnCapture.disabled = false;
         document.getElementById('loadingOverlay').classList.add('hidden');
 
         if (!res || res.status !== 'ok') {
@@ -666,6 +531,7 @@
         }
       } catch (err) {
         isScanningAI = false;
+        btnCapture.disabled = false;
         document.getElementById('loadingOverlay').classList.add('hidden');
         alert('Terjadi kesalahan jaringan saat menghubungi GAS.');
       }
