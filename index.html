@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <title>LJK Scanner Presisi • SMPN 4 Tuban</title>
+  <title>LJK AI Scanner • SMPN 4 Tuban</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen font-sans select-none">
@@ -11,8 +11,8 @@
   <!-- Header -->
   <header class="bg-slate-800 border-b border-slate-700 px-4 py-3 sticky top-0 z-30 flex items-center justify-between">
     <div>
-      <h1 class="font-bold text-sm text-emerald-400">LJK Scanner Presisi (Auto-Snap)</h1>
-      <p id="headerInfo" class="text-xs text-slate-400">Coding • 50 Soal (A–E)</p>
+      <h1 class="font-bold text-sm text-emerald-400">LJK AI Scanner • SMPN 4 Tuban</h1>
+      <p id="headerInfo" class="text-xs text-slate-400">Belum terhubung ke GAS</p>
     </div>
     <div class="flex items-center gap-2">
       <span id="badgeNilai" class="hidden bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full text-sm font-bold">
@@ -37,63 +37,52 @@
 
   <!-- Navigasi Tab -->
   <nav class="grid grid-cols-2 bg-slate-800/80 border-b border-slate-700 text-xs font-semibold">
-    <button onclick="switchTab('scan')" id="tab-scan" class="py-3 border-b-2 border-emerald-400 text-emerald-400">1. Scan Jawaban</button>
+    <button onclick="switchTab('scan')" id="tab-scan" class="py-3 border-b-2 border-emerald-400 text-emerald-400">1. Scan AI</button>
     <button onclick="switchTab('kunci')" id="tab-kunci" class="py-3 border-b-2 border-transparent text-slate-400">2. Kunci Jawaban</button>
   </nav>
 
-  <!-- TAB 1: SCAN JAWABAN -->
+  <!-- TAB 1: SCAN AI -->
   <main id="panel-scan" class="p-4 max-w-md mx-auto space-y-3">
-    <!-- Kontrol Mode -->
-    <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="chkAutoScan" type="checkbox" checked onchange="toggleAutoScan()" class="accent-emerald-500 w-3.5 h-3.5">
-        <span class="font-semibold text-slate-200">Auto-Jepret</span>
-      </label>
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="chkAutoSave" type="checkbox" class="accent-sky-500 w-3.5 h-3.5">
-        <span class="font-semibold text-sky-300">Auto-Simpan</span>
-      </label>
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="chkAutoSnap" type="checkbox" checked onchange="redrawIfLoaded()" class="accent-purple-400 w-3.5 h-3.5">
-        <span class="font-semibold text-purple-300">Auto-Snap Grid</span>
-      </label>
-      <label class="flex items-center gap-1.5 cursor-pointer">
-        <input id="chkCalibGrid" type="checkbox" checked onchange="redrawIfLoaded()" class="accent-amber-400 w-3.5 h-3.5">
-        <span class="font-semibold text-amber-300">Titik Kalibrasi</span>
-      </label>
+    <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+      <span class="text-slate-300">Simpan otomatis ke Google Sheets</span>
+      <input id="chkAutoSave" type="checkbox" class="accent-emerald-500 w-4 h-4">
     </div>
 
-    <!-- Area Kamera Live -->
-    <div class="relative w-full aspect-[3/4] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
+    <!-- Area Kamera / Preview Foto -->
+    <div class="relative w-full aspect-[4/3] bg-black rounded-2xl overflow-hidden border-2 border-slate-700 shadow-xl">
       <video id="video" autoplay playsinline muted class="w-full h-full object-cover"></video>
-      <canvas id="liveOverlayCanvas" class="pointer-events-none absolute inset-0 w-full h-full"></canvas>
-      <canvas id="resultCanvas" class="hidden w-full h-full object-contain bg-slate-950 touch-none"></canvas>
+      <img id="previewImg" class="hidden w-full h-full object-contain bg-slate-950" alt="Preview LJK">
 
+      <!-- Panduan visual ringan -->
+      <div id="guideBox" class="pointer-events-none absolute inset-4 border-2 border-dashed border-emerald-400/50 rounded-xl flex items-end justify-center pb-2">
+        <span class="text-[11px] bg-black/70 text-emerald-300 px-3 py-0.5 rounded-full">
+          Fokuskan ke bagian JAWABAN (1–50)
+        </span>
+      </div>
+
+      <!-- Loading AI Overlay -->
+      <div id="loadingOverlay" class="hidden absolute inset-0 bg-slate-950/85 flex flex-col items-center justify-center p-4 text-center space-y-2 z-20">
+        <div class="w-8 h-8 border-4 border-emerald-400 border-t-transparent rounded-full animate-spin"></div>
+        <p class="text-xs font-bold text-emerald-300">AI sedang membaca jawaban LJK...</p>
+        <p class="text-[11px] text-slate-400">Memproses sekitar 2–3 detik</p>
+      </div>
+
+      <!-- Izin Kamera Overlay -->
       <div id="camStartOverlay" class="hidden absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center p-5 text-center space-y-3 z-10">
         <p class="text-sm font-bold text-amber-300">Izinkan Akses Kamera</p>
         <p id="camDiagDetail" class="text-xs text-slate-300">Ketuk tombol di bawah untuk menyalakan kamera belakang.</p>
         <button type="button" onclick="startCamera()" class="bg-emerald-500 text-slate-950 font-bold px-5 py-2.5 rounded-xl text-xs">
-          Nyalakan Kamera Live
+          Nyalakan Kamera
         </button>
-      </div>
-
-      <div id="liveStatusBanner" class="pointer-events-none absolute bottom-3 inset-x-3 flex justify-center">
-        <span id="liveStatusText" class="text-[11px] font-semibold bg-black/80 text-amber-300 border border-amber-500/40 py-1 px-3 rounded-full">
-          Arahkan kamera ke kotak JAWABAN & 2 marker bawah...
-        </span>
       </div>
     </div>
 
-    <p id="dragHint" class="hidden text-[11px] text-center text-sky-300">
-      Kotak biru mengunci langsung area <b>JAWABAN</b>. Geser 4 sudut biru jika perlu.
-    </p>
-
-    <!-- Tombol Jepret & Galeri -->
-    <div class="grid grid-cols-2 gap-2">
-      <button onclick="captureLive()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-2.5 rounded-xl text-xs">
-        Jepret Manual
+    <!-- Tombol Aksi Utama -->
+    <div id="captureControls" class="grid grid-cols-2 gap-2">
+      <button onclick="captureAndScanAI()" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold py-3 rounded-xl text-xs shadow-lg">
+        Jepret & Scan AI
       </button>
-      <label class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold py-2.5 rounded-xl text-center text-xs cursor-pointer">
+      <label class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold py-3 rounded-xl text-center text-xs cursor-pointer">
         Pilih Foto / Galeri
         <input type="file" accept="image/*" onchange="handleFileUpload(event)" class="hidden">
       </label>
@@ -113,13 +102,13 @@
         </div>
       </div>
 
-      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-44 overflow-y-auto pt-2 border-t border-slate-700"></div>
+      <div id="resDetailGrid" class="grid grid-cols-5 gap-1 text-[10px] max-h-48 overflow-y-auto pt-2 border-t border-slate-700"></div>
 
       <div class="grid grid-cols-2 gap-2 pt-1">
         <button onclick="resetScanner()" class="bg-slate-700 hover:bg-slate-600 py-2.5 rounded-xl text-xs font-semibold">
           Scan LJK Berikutnya
         </button>
-        <button id="btnSimpan" onclick="saveCurrentResult(false)" class="bg-sky-500 hover:bg-sky-600 text-slate-950 py-2.5 rounded-xl text-xs font-bold">
+        <button id="btnSimpan" onclick="saveCurrentResult()" class="bg-sky-500 hover:bg-sky-600 text-slate-950 py-2.5 rounded-xl text-xs font-bold">
           Simpan ke Sheets
         </button>
       </div>
@@ -185,7 +174,6 @@
     </button>
   </section>
 
-  <canvas id="detectCanvas" class="hidden"></canvas>
   <canvas id="workCanvas" class="hidden"></canvas>
 
   <script>
@@ -193,26 +181,12 @@
     let gasApiUrl = localStorage.getItem(STORAGE_KEY) || '';
     let appConfig = { mapel: 'Coding', jumlahSoal: 50, kunci: Array(50).fill('A') };
     let lastScanResult = null;
-    let currentImageState = null;
-    let draggingCornerIdx = -1;
-
-    let isScanningMode = true;
-    let autoLoopTimer = null;
-    let prevBox = null;
-    let stableCount = 0;
-    let autoResetTimer = null;
-    let audioCtx = null;
     let activeStream = null;
-
     const OPTS = ['A', 'B', 'C', 'D', 'E'];
 
     window.onload = () => {
       startCamera();
-      setupCornerDrag();
       renderKunciEditor();
-      document.body.addEventListener('touchstart', unlockAudio, { once: true });
-      document.body.addEventListener('click', unlockAudio, { once: true });
-
       if (gasApiUrl) {
         document.getElementById('inputGasUrl').value = gasApiUrl;
         document.getElementById('apiSetupBox').classList.add('hidden');
@@ -267,31 +241,6 @@
       return await res.json();
     }
 
-    function unlockAudio() {
-      try {
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        if (audioCtx.state === 'suspended') audioCtx.resume();
-      } catch (e) {}
-    }
-
-    function playBeep() {
-      try {
-        if (navigator.vibrate) navigator.vibrate([70, 40, 70]);
-        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(1174.66, audioCtx.currentTime + 0.08);
-        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.23);
-      } catch (e) {}
-    }
-
     function switchTab(tab) {
       ['scan', 'kunci'].forEach(t => {
         document.getElementById(`panel-${t}`).classList.toggle('hidden', t !== tab);
@@ -301,7 +250,6 @@
         btn.classList.toggle('border-transparent', t !== tab);
         btn.classList.toggle('text-slate-400', t !== tab);
       });
-      if (tab === 'scan' && isScanningMode) scheduleAutoLoop();
     }
 
     async function startCamera() {
@@ -309,610 +257,139 @@
       try {
         if (activeStream) activeStream.getTracks().forEach(t => t.stop());
         activeStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
           audio: false
         });
         const video = document.getElementById('video');
         video.srcObject = activeStream;
         await video.play();
         overlay.classList.add('hidden');
-        scheduleAutoLoop();
       } catch (err) {
         overlay.classList.remove('hidden');
         document.getElementById('camDiagDetail').textContent = `Izin kamera belum diberikan (${err.name}). Ketuk tombol di bawah.`;
       }
     }
 
-    function toggleAutoScan() {
-      const enabled = document.getElementById('chkAutoScan').checked;
-      if (enabled && isScanningMode) {
-        stableCount = 0;
-        prevBox = null;
-        scheduleAutoLoop();
-      } else {
-        clearTimeout(autoLoopTimer);
-        const ov = document.getElementById('liveOverlayCanvas');
-        ov.getContext('2d').clearRect(0, 0, ov.width, ov.height);
-        setLiveStatus('Mode manual aktif. Tekan Jepret Manual.', 'amber');
-      }
-    }
-
-    function setLiveStatus(text, tone) {
-      const el = document.getElementById('liveStatusText');
-      el.textContent = text;
-      el.className = 'text-[11px] font-semibold bg-black/80 py-1 px-3 rounded-full border ';
-      el.className += tone === 'emerald' ? 'text-emerald-300 border-emerald-500/50' : 'text-amber-300 border-amber-500/40';
-    }
-
-    function drawVideoCenterCrop3x4(video, targetCanvas, targetW, targetH) {
-      const vw = video.videoWidth;
-      const vh = video.videoHeight;
-      let cw = vw, ch = Math.round(vw * (4 / 3));
-      if (ch > vh) {
-        ch = vh;
-        cw = Math.round(vh * (3 / 4));
-      }
-      const sx = Math.floor((vw - cw) / 2);
-      const sy = Math.floor((vh - ch) / 2);
-      targetCanvas.width = targetW;
-      targetCanvas.height = targetH;
-      targetCanvas.getContext('2d').drawImage(video, sx, sy, cw, ch, 0, 0, targetW, targetH);
-    }
-
-    function scheduleAutoLoop() {
-      clearTimeout(autoLoopTimer);
-      if (!isScanningMode || !document.getElementById('chkAutoScan').checked) return;
-      if (document.getElementById('panel-scan').classList.contains('hidden')) return;
-      autoLoopTimer = setTimeout(processLiveFrame, 210);
-    }
-
-    // Deteksi Lokal Kotak JAWABAN (menggunakan 2 marker bawah + banner gelap "JAWABAN")
-    function detectAnswerRegionLocal(gray, W, H) {
-      function findBottomBar(x0, y0, x1, y1, targetX, targetY) {
-        let minLum = 255;
-        for (let y = y0; y < y1; y += 2) {
-          for (let x = x0; x < x1; x += 2) {
-            const g = gray[y * W + x];
-            if (g < minLum) minLum = g;
-          }
-        }
-        if (minLum > 140) return null;
-
-        const thresh = minLum + 48;
-        const bw = x1 - x0;
-        const visited = new Uint8Array(bw * (y1 - y0));
-        let best = null;
-        let bestDist = Infinity;
-
-        for (let y = y0; y < y1; y++) {
-          for (let x = x0; x < x1; x++) {
-            const vIdx = (y - y0) * bw + (x - x0);
-            if (visited[vIdx] || gray[y * W + x] >= thresh) continue;
-
-            const queue = [[x, y]];
-            visited[vIdx] = 1;
-            let sumX = 0, sumY = 0, cnt = 0;
-            let minX = x, maxX = x, minY = y, maxY = y;
-
-            while (queue.length) {
-              const [cx, cy] = queue.pop();
-              sumX += cx; sumY += cy; cnt++;
-              if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
-              if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
-
-              const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-              for (const [dx, dy] of dirs) {
-                const nx = cx + dx, ny = cy + dy;
-                if (nx >= x0 && nx < x1 && ny >= y0 && ny < y1) {
-                  const nv = (ny - y0) * bw + (nx - x0);
-                  if (!visited[nv] && gray[ny * W + nx] < thresh) {
-                    visited[nv] = 1;
-                    queue.push([nx, ny]);
-                  }
-                }
-              }
-            }
-
-            const boxW = maxX - minX + 1;
-            const boxH = maxY - minY + 1;
-            const fill = cnt / (boxW * boxH);
-            const aspect = boxW / boxH;
-            const minPx = Math.max(15, Math.floor(W * W * 0.00014));
-
-            if (cnt >= minPx && fill > 0.65 && aspect >= 1.2 && aspect <= 3.2 && boxW < W * 0.14) {
-              const cx = sumX / cnt;
-              const cy = sumY / cnt;
-              const dist = Math.hypot(cx - targetX, cy - targetY);
-              if (dist < bestDist) {
-                bestDist = dist;
-                best = { x: cx, y: cy, w: boxW, h: boxH };
-              }
-            }
-          }
-        }
-        return best;
-      }
-
-      const zx = Math.floor(W * 0.25);
-      const yStart = Math.floor(H * 0.72);
-      const BL_bar = findBottomBar(0, yStart, zx, H, W * 0.08, H * 0.94);
-      const BR_bar = findBottomBar(W - zx, yStart, W, H, W * 0.88, H * 0.94);
-
-      if (!BL_bar || !BR_bar) return null;
-
-      const dx = BR_bar.x - BL_bar.x;
-      const dy = BR_bar.y - BL_bar.y;
-      const span = Math.hypot(dx, dy);
-      if (span < W * 0.5) return null;
-
-      const ux = dx / span;
-      const uy = dy / span;
-      // Vektor tegak lurus ke atas kertas
-      const nx = uy;
-      const ny = -ux;
-
-      // Cari batang hitam header "JAWABAN" di atas garis bawah (jarak 0.26*span .. 0.44*span)
-      let bestDist = 0.345 * span;
-      let minLineLum = 255;
-
-      for (let d = Math.floor(0.26 * span); d <= Math.ceil(0.44 * span); d += 2) {
-        let sum = 0, cnt = 0;
-        for (let t = 0.12; t <= 0.88; t += 0.02) {
-          const px = Math.round(BL_bar.x + ux * (t * span) + nx * d);
-          const py = Math.round(BL_bar.y + uy * (t * span) + ny * d);
-          if (px >= 0 && py >= 0 && px < W && py < H) {
-            sum += gray[py * W + px];
-            cnt++;
-          }
-        }
-        const avg = cnt ? sum / cnt : 255;
-        if (avg < minLineLum) {
-          minLineLum = avg;
-          bestDist = d;
-        }
-      }
-
-      // Batas atas area jawaban tepat di bawah banner JAWABAN, batas bawah tepat di atas 2 marker
-      const topDist = bestDist - 0.024 * span;
-      const botDist = 0.028 * span;
-      const leftPad = -0.028 * span;
-      const rightPad = 1.032 * span;
-
-      const TL = { x: BL_bar.x + ux * leftPad + nx * topDist, y: BL_bar.y + uy * leftPad + ny * topDist };
-      const TR = { x: BL_bar.x + ux * rightPad + nx * topDist, y: BL_bar.y + uy * rightPad + ny * topDist };
-      const BR = { x: BL_bar.x + ux * rightPad + nx * botDist, y: BL_bar.y + uy * rightPad + ny * botDist };
-      const BL = { x: BL_bar.x + ux * leftPad + nx * botDist, y: BL_bar.y + uy * leftPad + ny * botDist };
-
-      return [TL, TR, BR, BL];
-    }
-
-    function processLiveFrame() {
-      const video = document.getElementById('video');
-      if (!video.videoWidth || !isScanningMode) {
-        scheduleAutoLoop();
-        return;
-      }
-
-      const dW = 360, dH = 480;
-      const dCanvas = document.getElementById('detectCanvas');
-      drawVideoCenterCrop3x4(video, dCanvas, dW, dH);
-
-      const data = dCanvas.getContext('2d').getImageData(0, 0, dW, dH).data;
-      const gray = new Float32Array(dW * dH);
-      for (let i = 0; i < dW * dH; i++) {
-        const idx = i * 4;
-        gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-      }
-
-      const box = detectAnswerRegionLocal(gray, dW, dH);
-      const ov = document.getElementById('liveOverlayCanvas');
-      ov.width = dW;
-      ov.height = dH;
-      const oCtx = ov.getContext('2d');
-      oCtx.clearRect(0, 0, dW, dH);
-
-      // Panduan area bawah layar
-      oCtx.strokeStyle = 'rgba(255,255,255,0.35)';
-      oCtx.setLineDash([6, 6]);
-      oCtx.lineWidth = 2;
-      oCtx.strokeRect(18, Math.round(dH * 0.68), dW - 36, Math.round(dH * 0.28));
-      oCtx.setLineDash([]);
-
-      if (box) {
-        const [TL, TR, BR, BL] = box;
-        if (prevBox) {
-          const maxShift = Math.max(
-            Math.hypot(TL.x - prevBox[0].x, TL.y - prevBox[0].y),
-            Math.hypot(TR.x - prevBox[1].x, TR.y - prevBox[1].y),
-            Math.hypot(BR.x - prevBox[2].x, BR.y - prevBox[2].y),
-            Math.hypot(BL.x - prevBox[3].x, BL.y - prevBox[3].y)
-          );
-          stableCount = maxShift < 8 ? stableCount + 1 : 1;
-        } else {
-          stableCount = 1;
-        }
-        prevBox = box;
-
-        oCtx.strokeStyle = stableCount >= 3 ? '#10b981' : '#38bdf8';
-        oCtx.lineWidth = 3;
-        oCtx.beginPath();
-        oCtx.moveTo(TL.x, TL.y); oCtx.lineTo(TR.x, TR.y);
-        oCtx.lineTo(BR.x, BR.y); oCtx.lineTo(BL.x, BL.y);
-        oCtx.closePath();
-        oCtx.stroke();
-
-        const pct = Math.min(100, Math.round((stableCount / 4) * 100));
-        setLiveStatus(`Blok JAWABAN Terkunci • Stabil ${pct}%`, 'emerald');
-
-        if (stableCount >= 4) {
-          stableCount = 0;
-          prevBox = null;
-          playBeep();
-          captureLive();
-          return;
-        }
-      } else {
-        stableCount = 0;
-        prevBox = null;
-        setLiveStatus('Paskan area JAWABAN & 2 marker bawah di bingkai', 'amber');
-      }
-      scheduleAutoLoop();
-    }
-
-    function captureLive() {
+    function captureAndScanAI() {
       const video = document.getElementById('video');
       if (!video.videoWidth) {
         startCamera();
         return;
       }
-      isScanningMode = false;
-      clearTimeout(autoLoopTimer);
-      const work = document.getElementById('workCanvas');
-      drawVideoCenterCrop3x4(video, work, 1080, 1440);
-      initOMRFromCanvas(work);
+      const canvas = document.getElementById('workCanvas');
+      const maxDim = 1280;
+      const scale = Math.min(1, maxDim / Math.max(video.videoWidth, video.videoHeight));
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+      processImageWithAI(dataUrl);
     }
 
     function handleFileUpload(e) {
       const file = e.target.files[0];
       if (!file) return;
-      isScanningMode = false;
-      clearTimeout(autoLoopTimer);
       const img = new Image();
       img.onload = () => {
-        const work = document.getElementById('workCanvas');
-        const scale = Math.min(1, 1400 / Math.max(img.width, img.height));
-        work.width = Math.round(img.width * scale);
-        work.height = Math.round(img.height * scale);
-        work.getContext('2d').drawImage(img, 0, 0, work.width, work.height);
-        initOMRFromCanvas(work);
+        const canvas = document.getElementById('workCanvas');
+        const maxDim = 1280;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        processImageWithAI(dataUrl);
       };
       img.src = URL.createObjectURL(file);
       e.target.value = '';
     }
 
-    function redrawIfLoaded() {
-      if (currentImageState) evaluateWithCurrentCorners(false);
-    }
-
-    function initOMRFromCanvas(canvas) {
-      const W = canvas.width;
-      const H = canvas.height;
-      const data = canvas.getContext('2d').getImageData(0, 0, W, H).data;
-      const gray = new Float32Array(W * H);
-      for (let i = 0; i < W * H; i++) {
-        const idx = i * 4;
-        gray[i] = 0.299 * data[idx] + 0.587 * data[idx + 1] + 0.114 * data[idx + 2];
-      }
-
-      const detected = detectAnswerRegionLocal(gray, W, H);
-      const corners = detected || [
-        { x: W * 0.052, y: H * 0.722 },
-        { x: W * 0.900, y: H * 0.722 },
-        { x: W * 0.900, y: H * 0.922 },
-        { x: W * 0.052, y: H * 0.922 }
-      ];
-
-      currentImageState = { gray, W, H, corners };
-      evaluateWithCurrentCorners(true);
-    }
-
-    // Matriks Homografi Proyektif 3x3 (memetakan [0,1]x[0,1] ke quad TL,TR,BR,BL secara lurus sempurna)
-    function computeHomography(TL, TR, BR, BL) {
-      const dx1 = TR.x - BR.x, dx2 = BL.x - BR.x, dx3 = TL.x - TR.x + BR.x - BL.x;
-      const dy1 = TR.y - BR.y, dy2 = BL.y - BR.y, dy3 = TL.y - TR.y + BR.y - BL.y;
-      const det = dx1 * dy2 - dx2 * dy1;
-      const g = Math.abs(det) > 1e-6 ? (dx3 * dy2 - dx2 * dy3) / det : 0;
-      const h = Math.abs(det) > 1e-6 ? (dx1 * dy3 - dx3 * dy1) / det : 0;
-
-      const a = TR.x - TL.x + g * TR.x;
-      const b = BL.x - TL.x + h * BL.x;
-      const c = TL.x;
-      const d = TR.y - TL.y + g * TR.y;
-      const e = BL.y - TL.y + h * BL.y;
-      const f = TL.y;
-
-      return (u, v) => {
-        const w = g * u + h * v + 1;
-        return { x: (a * u + b * v + c) / w, y: (d * u + e * v + f) / w };
-      };
-    }
-
-    function evaluateWithCurrentCorners(isInitialCapture) {
-      const { gray, W, H, corners } = currentImageState;
-      const [TL, TR, BR, BL] = corners;
-      const work = document.getElementById('workCanvas');
-      const showCalib = document.getElementById('chkCalibGrid').checked;
-      const useAutoSnap = document.getElementById('chkAutoSnap').checked;
-
-      const mapUV = computeHomography(TL, TR, BR, BL);
-
-      function sampleDarkness(cx, cy, radius) {
-        let inSum = 0, inCnt = 0, bgSum = 0, bgCnt = 0;
-        const rOut = radius * 2.0;
-        for (let dy = -Math.ceil(rOut); dy <= Math.ceil(rOut); dy++) {
-          for (let dx = -Math.ceil(rOut); dx <= Math.ceil(rOut); dx++) {
-            const px = Math.round(cx + dx);
-            const py = Math.round(cy + dy);
-            if (px < 0 || py < 0 || px >= W || py >= H) continue;
-            const d2 = dx * dx + dy * dy;
-            if (d2 <= radius * radius) {
-              inSum += gray[py * W + px]; inCnt++;
-            } else if (d2 >= (radius * 1.35) ** 2 && d2 <= rOut * rOut) {
-              bgSum += gray[py * W + px]; bgCnt++;
-            }
-          }
-        }
-        return (bgCnt ? bgSum / bgCnt : 220) - (inCnt ? inSum / inCnt : 255);
-      }
-
-      const spanW = Math.hypot(BR.x - BL.x, BR.y - BL.y);
-      const bubbleR = spanW * 0.0078;
-
-      // Prior koordinat (u, v) di dalam kotak JAWABAN
-      const baseU = [];
-      for (let c = 0; c < 5; c++) {
-        for (let o = 0; o < 5; o++) {
-          baseU.push(0.0778 + c * 0.1875 + o * 0.02135);
-        }
-      }
-      const baseV = [];
-      for (let r = 0; r < 10; r++) {
-        const isBot = r >= 5;
-        baseV.push((isBot ? 0.595 : 0.105) + (r % 5) * 0.0905);
-      }
-
-      // Auto-Snap Grid: mencari puncak kegelapan lingkaran (A-E) pada setiap baris & kolom
-      const snappedV = [...baseV];
-      const snappedU = [...baseU];
-
-      if (useAutoSnap) {
-        // 1. Snap 10 baris secara vertikal
-        for (let r = 0; r < 10; r++) {
-          let bestDv = 0, maxScore = -Infinity;
-          for (let dv = -0.032; dv <= 0.032; dv += 0.003) {
-            let sum = 0;
-            for (let colIdx = 0; colIdx < 25; colIdx++) {
-              const pt = mapUV(baseU[colIdx], baseV[r] + dv);
-              const px = Math.round(pt.x), py = Math.round(pt.y);
-              if (px >= 0 && py >= 0 && px < W && py < H) {
-                sum += (255 - gray[py * W + px]);
-              }
-            }
-            if (sum > maxScore) { maxScore = sum; bestDv = dv; }
-          }
-          snappedV[r] = baseV[r] + bestDv;
-        }
-
-        // 2. Snap 25 kolom bulatan secara horizontal
-        for (let colIdx = 0; colIdx < 25; colIdx++) {
-          let bestDu = 0, maxScore = -Infinity;
-          for (let du = -0.008; du <= 0.008; du += 0.001) {
-            let sum = 0;
-            for (let r = 0; r < 10; r++) {
-              const pt = mapUV(baseU[colIdx] + du, snappedV[r]);
-              const px = Math.round(pt.x), py = Math.round(pt.y);
-              if (px >= 0 && py >= 0 && px < W && py < H) {
-                sum += (255 - gray[py * W + px]);
-              }
-            }
-            if (sum > maxScore) { maxScore = sum; bestDu = du; }
-          }
-          snappedU[colIdx] = baseU[colIdx] + bestDu;
-        }
-      }
-
-      // Render visual ke resultCanvas
-      const resCanvas = document.getElementById('resultCanvas');
-      resCanvas.width = W;
-      resCanvas.height = H;
-      const rCtx = resCanvas.getContext('2d');
-      rCtx.drawImage(work, 0, 0);
-
-      rCtx.strokeStyle = '#38bdf8';
-      rCtx.lineWidth = Math.max(2, W * 0.003);
-      rCtx.beginPath();
-      rCtx.moveTo(TL.x, TL.y); rCtx.lineTo(TR.x, TR.y);
-      rCtx.lineTo(BR.x, BR.y); rCtx.lineTo(BL.x, BL.y);
-      rCtx.closePath();
-      rCtx.stroke();
-
-      corners.forEach(pt => {
-        rCtx.fillStyle = '#38bdf8';
-        rCtx.beginPath();
-        rCtx.arc(pt.x, pt.y, Math.max(8, W * 0.011), 0, Math.PI * 2);
-        rCtx.fill();
-      });
-
-      const totalSoal = appConfig.jumlahSoal;
-      let benar = 0, salah = 0, kosong = 0;
-      const detailArr = [];
-
-      for (let q = 0; q < totalSoal; q++) {
-        const col = Math.floor(q / 10);
-        const rowInCol = q % 10;
-        const v = snappedV[rowInCol];
-
-        const scores = [];
-        const coords = [];
-        for (let o = 0; o < 5; o++) {
-          const u = snappedU[col * 5 + o];
-          const pt = mapUV(u, v);
-          coords.push(pt);
-          scores.push(sampleDarkness(pt.x, pt.y, bubbleR));
-
-          if (showCalib) {
-            rCtx.fillStyle = 'rgba(56, 189, 248, 0.95)';
-            rCtx.beginPath();
-            rCtx.arc(pt.x, pt.y, Math.max(2, bubbleR * 0.35), 0, Math.PI * 2);
-            rCtx.fill();
-          }
-        }
-
-        const shaded = scores.map((s, idx) => ({ s, idx })).filter(x => x.s > 22);
-        shaded.sort((a, b) => b.s - a.s);
-
-        let jwb = '-';
-        if (shaded.length === 1 || (shaded.length > 1 && shaded[0].s - shaded[1].s > 16)) {
-          jwb = OPTS[shaded[0].idx];
-        } else if (shaded.length > 1) {
-          jwb = 'GANDA';
-        }
-
-        const knc = appConfig.kunci[q] || 'A';
-        const kncIdx = OPTS.indexOf(knc);
-
-        if (jwb === knc) {
-          benar++;
-          drawCircle(rCtx, coords[kncIdx], bubbleR * 1.45, '#10b981');
-        } else if (jwb === '-' || jwb === 'GANDA') {
-          kosong++;
-          drawCircle(rCtx, coords[kncIdx], bubbleR * 1.45, '#f59e0b');
-        } else {
-          salah++;
-          drawCircle(rCtx, coords[OPTS.indexOf(jwb)], bubbleR * 1.45, '#f43f5e');
-          drawCircle(rCtx, coords[kncIdx], bubbleR * 1.45, '#10b981');
-        }
-
-        detailArr.push({ no: q + 1, jwb, knc });
-      }
-
-      const nilai = Math.round((benar / totalSoal) * 100);
-      lastScanResult = {
-        action: 'simpanHasil',
-        mapel: appConfig.mapel,
-        jumlahSoal: totalSoal,
-        benar, salah, kosong, nilai,
-        detail: detailArr.map(d => `${d.no}:${d.jwb}(${d.knc})`).join(', ')
-      };
-
+    async function processImageWithAI(dataUrl) {
+      const preview = document.getElementById('previewImg');
+      preview.src = dataUrl;
+      preview.classList.remove('hidden');
       document.getElementById('video').classList.add('hidden');
-      document.getElementById('liveOverlayCanvas').classList.add('hidden');
-      document.getElementById('liveStatusBanner').classList.add('hidden');
-      resCanvas.classList.remove('hidden');
-      document.getElementById('dragHint').classList.remove('hidden');
+      document.getElementById('guideBox').classList.add('hidden');
+      document.getElementById('loadingOverlay').classList.remove('hidden');
+      document.getElementById('resultCard').classList.add('hidden');
 
-      document.getElementById('resMapelInfo').textContent = `${appConfig.mapel} (${totalSoal} Soal)`;
-      document.getElementById('resNilai').textContent = nilai;
-      document.getElementById('resBenar').textContent = benar;
-      document.getElementById('resSalah').textContent = salah;
-      document.getElementById('resKosong').textContent = kosong;
-      document.getElementById('badgeNilai').textContent = `Nilai: ${nilai}`;
-      document.getElementById('badgeNilai').classList.remove('hidden');
+      const base64Data = dataUrl.split(',')[1];
 
-      document.getElementById('resDetailGrid').innerHTML = detailArr.map(d => {
-        const ok = d.jwb === d.knc;
-        const cls = ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
-        return `<div class="border ${cls} rounded px-1 py-0.5 text-center">${d.no}.<b>${d.jwb}</b>/${d.knc}</div>`;
-      }).join('');
-
-      document.getElementById('resultCard').classList.remove('hidden');
-      const btnSimpan = document.getElementById('btnSimpan');
-      btnSimpan.disabled = false;
-      btnSimpan.textContent = 'Simpan ke Sheets';
-
-      if (isInitialCapture && document.getElementById('chkAutoSave').checked) {
-        saveCurrentResult(true);
-      }
-    }
-
-    function drawCircle(ctx, pt, r, color) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = Math.max(2.5, r * 0.35);
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-
-    function setupCornerDrag() {
-      const canvas = document.getElementById('resultCanvas');
-      const getPos = (e) => {
-        const rect = canvas.getBoundingClientRect();
-        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
-        return {
-          x: ((clientX - rect.left) / rect.width) * canvas.width,
-          y: ((clientY - rect.top) / rect.height) * canvas.height
-        };
-      };
-
-      const startDrag = (e) => {
-        if (!currentImageState) return;
-        clearTimeout(autoResetTimer);
-        const p = getPos(e);
-        let minD = canvas.width * 0.08;
-        draggingCornerIdx = -1;
-        currentImageState.corners.forEach((c, idx) => {
-          const d = Math.hypot(c.x - p.x, c.y - p.y);
-          if (d < minD) { minD = d; draggingCornerIdx = idx; }
+      try {
+        const res = await postToGas({
+          action: 'scanAI',
+          imageBase64: base64Data
         });
-      };
 
-      const moveDrag = (e) => {
-        if (draggingCornerIdx < 0 || !currentImageState) return;
-        e.preventDefault();
-        currentImageState.corners[draggingCornerIdx] = getPos(e);
-        evaluateWithCurrentCorners(false);
-      };
+        document.getElementById('loadingOverlay').classList.add('hidden');
 
-      const endDrag = () => { draggingCornerIdx = -1; };
+        if (!res || res.status !== 'ok') {
+          alert('Gagal membaca LJK: ' + (res?.message || 'Periksa koneksi atau API Key Gemini'));
+          resetScanner();
+          return;
+        }
 
-      canvas.addEventListener('mousedown', startDrag);
-      canvas.addEventListener('mousemove', moveDrag);
-      window.addEventListener('mouseup', endDrag);
-      canvas.addEventListener('touchstart', startDrag, { passive: false });
-      canvas.addEventListener('touchmove', moveDrag, { passive: false });
-      window.addEventListener('touchend', endDrag);
+        const h = res.hasil;
+        lastScanResult = {
+          action: 'simpanHasil',
+          mapel: h.mapel,
+          jumlahSoal: h.jumlahSoal,
+          benar: h.benar,
+          salah: h.salah,
+          kosong: h.kosong,
+          nilai: h.nilai,
+          detailText: h.detail.map(d => `${d.no}:${d.jwb}(${d.knc})`).join(', ')
+        };
+
+        document.getElementById('resMapelInfo').textContent = `${h.mapel} (${h.jumlahSoal} Soal)`;
+        document.getElementById('resNilai').textContent = h.nilai;
+        document.getElementById('resBenar').textContent = h.benar;
+        document.getElementById('resSalah').textContent = h.salah;
+        document.getElementById('resKosong').textContent = h.kosong;
+        document.getElementById('badgeNilai').textContent = `Nilai: ${h.nilai}`;
+        document.getElementById('badgeNilai').classList.remove('hidden');
+
+        document.getElementById('resDetailGrid').innerHTML = h.detail.map(d => {
+          const ok = d.jwb === d.knc;
+          const cls = ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-rose-500/20 text-rose-300 border-rose-500/40';
+          return `<div class="border ${cls} rounded px-1 py-0.5 text-center">${d.no}.<b>${d.jwb}</b>/${d.knc}</div>`;
+        }).join('');
+
+        document.getElementById('resultCard').classList.remove('hidden');
+        const btnSimpan = document.getElementById('btnSimpan');
+        btnSimpan.disabled = false;
+        btnSimpan.textContent = 'Simpan ke Sheets';
+
+        if (document.getElementById('chkAutoSave').checked) {
+          saveCurrentResult();
+        }
+      } catch (err) {
+        document.getElementById('loadingOverlay').classList.add('hidden');
+        alert('Terjadi kesalahan jaringan saat menghubungi GAS.');
+        resetScanner();
+      }
     }
 
     function resetScanner() {
-      clearTimeout(autoResetTimer);
-      currentImageState = null;
-      stableCount = 0;
-      prevBox = null;
-      isScanningMode = true;
-
-      document.getElementById('resultCanvas').classList.add('hidden');
-      document.getElementById('dragHint').classList.add('hidden');
+      document.getElementById('previewImg').classList.add('hidden');
       document.getElementById('resultCard').classList.add('hidden');
       document.getElementById('video').classList.remove('hidden');
-      document.getElementById('liveOverlayCanvas').classList.remove('hidden');
-      document.getElementById('liveStatusBanner').classList.remove('hidden');
-      scheduleAutoLoop();
+      document.getElementById('guideBox').classList.remove('hidden');
     }
 
-    async function saveCurrentResult(autoNext) {
+    async function saveCurrentResult() {
       if (!lastScanResult) return;
-
       const btn = document.getElementById('btnSimpan');
       btn.disabled = true;
-      btn.textContent = autoNext ? 'Auto-Menyimpan...' : 'Menyimpan...';
+      btn.textContent = 'Menyimpan...';
 
       try {
         const res = await postToGas(lastScanResult);
         if (res && res.status === 'ok') {
-          btn.textContent = autoNext ? 'Tersimpan ✓ (Lanjut...)' : 'Tersimpan ✓';
+          btn.textContent = 'Tersimpan ✓';
           renderRiwayat(res.riwayat);
-          if (autoNext) autoResetTimer = setTimeout(resetScanner, 2200);
         } else {
           btn.disabled = false;
           btn.textContent = 'Gagal Simpan (Coba Lagi)';
